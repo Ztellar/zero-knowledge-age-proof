@@ -19,10 +19,15 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@11.1.1",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "scripts": {
     "build:wasm": "../../prover/scripts/build-wasm.sh",
-    "build": "tsc -p tsconfig.json && cp ../../prover/target/wasm/age_verifier.wasm dist/",
-    "test": "npm run build && node --test test/"
+    "build": "tsc -p tsconfig.json && node -e \"import('node:fs').then(fs=>fs.copyFileSync('../../prover/target/wasm/age_verifier.wasm','dist/age_verifier.wasm'))\"",
+    "test": "pnpm run build && node --test test/verifier.test.mjs"
   },
   "dependencies": {
     "uqr": "0.1.3"

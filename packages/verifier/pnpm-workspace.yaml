@@ -1,0 +1,15 @@
+packages:
+  - "."
+  - "examples/express"
+
+# Supply-chain hardening:
+# - block preinstall/postinstall scripts in all dependencies
+# - require newly published package versions to be at least 7 days old
+# - block exotic transitive URLs (git/tarballs) and npm trust downgrades
+allowBuilds: {}
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+# @types/node 20 (devDependency only) pins undici-types 6.21.0, which was backported without provenance.
+trustPolicyExclude:
+  - undici-types@6.21.0

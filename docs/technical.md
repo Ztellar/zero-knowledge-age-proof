@@ -148,10 +148,11 @@ cd prover && cargo test --release -p age-verifier-wasm
 ```
 
 **npm package** (decision 0010): builds the TypeScript, copies the `.wasm` built above and
-runs 7 tests in Node 20 or later.
+runs 7 tests in Node 20 or later (managed with `pnpm` and hardened supply-chain settings in
+[`packages/verifier/pnpm-workspace.yaml`](../packages/verifier/pnpm-workspace.yaml)).
 
 ```sh
-cd packages/verifier && npm install && npm test
+cd packages/verifier && pnpm install --frozen-lockfile && pnpm test
 ```
 
 **Proof on the computer** (about 1 minute), with the test ID card:

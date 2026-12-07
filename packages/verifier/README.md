@@ -30,12 +30,12 @@ RISC Zero guest toolchain is not needed to build the verifier):
 
 ```sh
 cd packages/verifier
-npm run build:wasm
-npm install
-npm run build
+pnpm run build:wasm
+pnpm install --frozen-lockfile
+pnpm run build
 ```
 
-Then, from your project: `npm install /path/to/zero-knowledge-age-proof/packages/verifier`.
+Then, from your project: `pnpm add /path/to/zero-knowledge-age-proof/packages/verifier` (or `npm install ...`).
 
 ## Use
 
