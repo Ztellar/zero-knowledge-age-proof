@@ -64,7 +64,6 @@ version = "0.1.0"
 dependencies = [
  "age-core",
  "bincode",
- "methods",
  "ml-dsa",
  "risc0-zkvm",
  "sha2",

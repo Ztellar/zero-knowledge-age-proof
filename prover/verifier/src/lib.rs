@@ -16,11 +16,21 @@ mod chile_csca;
 pub use chile_csca::CHILE_CSCAS;
 
 use age_core::{Claim, Date};
-use methods::AGE_GUEST_ID;
 use ml_dsa::pkcs8::DecodePublicKey;
 use ml_dsa::{EncodedSignature, MlDsa65, Signature, VerifyingKey};
+use risc0_zkvm::sha::Digest as Risc0Digest;
 use risc0_zkvm::Receipt;
 use sha2::{Digest, Sha256};
+
+/// Image ID of the published guest program (`prover/fixtures/vectors/image-id.hex`).
+/// Pinned here rather than rebuilt via `methods` so verifiers built on different machines or
+/// toolchains accept the same proofs as the app and test vectors.
+pub const IMAGE_ID: [u8; 32] = [
+    0xe2, 0x79, 0x64, 0xa9, 0x16, 0x27, 0x91, 0xd0,
+    0x9c, 0xd2, 0x5b, 0x4d, 0x20, 0xc5, 0x88, 0x30,
+    0xa4, 0x37, 0x1d, 0x28, 0x30, 0x46, 0x20, 0x15,
+    0x16, 0x6c, 0x9a, 0x21, 0x1a, 0x89, 0x0a, 0xba,
+];
 
 /// Domain separation for the signed message, so a device signature cannot be reused for
 /// anything else.
@@ -131,7 +141,7 @@ pub fn verify(
     policy: &Policy,
 ) -> Result<Claim, Rejection> {
     let receipt: Receipt = bincode::deserialize(&presentation.receipt).map_err(|_| Rejection::Proof)?;
-    receipt.verify(AGE_GUEST_ID).map_err(|_| Rejection::Proof)?;
+    receipt.verify(Risc0Digest::from_bytes(IMAGE_ID)).map_err(|_| Rejection::Proof)?;
     let claim: Claim = receipt.journal.decode().map_err(|_| Rejection::Proof)?;
     check_claim(&claim, today, policy)?;
 

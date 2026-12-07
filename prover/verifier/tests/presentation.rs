@@ -139,7 +139,7 @@ fn protocol_vectors() {
     assert!(Presentation::from_body(&body[..body.len() - 1]).is_none());
     assert!(Presentation::from_body(&[body.as_slice(), &[0]].concat()).is_none());
     let receipt: risc0_zkvm::Receipt = bincode::deserialize(&p.receipt).unwrap();
-    let image_id = risc0_zkvm::sha::Digest::from(methods::AGE_GUEST_ID);
+    let image_id = age_verifier::IMAGE_ID;
     println!(
         "receipt {} B, device key {} B, signature {} B, body {} B, journal {} B",
         p.receipt.len(),
@@ -151,7 +151,7 @@ fn protocol_vectors() {
     let vectors = [
         ("presentation-body.bin", body),
         ("journal.hex", format!("{}\n", hex(&receipt.journal.bytes)).into_bytes()),
-        ("image-id.hex", format!("{}\n", hex(image_id.as_bytes())).into_bytes()),
+        ("image-id.hex", format!("{}\n", hex(&image_id)).into_bytes()),
     ];
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../fixtures/vectors");
     if std::env::var_os("WRITE_VECTORS").is_some() {
@@ -163,6 +163,11 @@ fn protocol_vectors() {
     for (name, bytes) in &vectors {
         let path = dir.join(name);
         let stored = fs::read(&path).unwrap_or_else(|e| panic!("{}: {e} (run with WRITE_VECTORS=1)", path.display()));
-        assert!(stored == *bytes, "{name} is stale: run with WRITE_VECTORS=1");
+        let same = if name.ends_with(".hex") {
+            stored.iter().copied().filter(|&b| b != b'\r').eq(bytes.iter().copied())
+        } else {
+            stored == *bytes
+        };
+        assert!(same, "{name} is stale: run with WRITE_VECTORS=1");
     }
 }
