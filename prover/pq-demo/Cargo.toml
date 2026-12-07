@@ -8,7 +8,7 @@ description = "End-to-end 100% post-quantum age proof demo: ML-DSA-65 CSCA/DSC/S
 [workspace]
 
 [dependencies]
-age-core = { path = "../core", features = ["ml-dsa"] }
+age-core = { path = "../core", features = ["ml-dsa-fixture"] }
 age-verifier = { path = "../verifier" }
 bincode = "1"
 ml-dsa = "=0.1.1"

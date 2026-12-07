@@ -28,7 +28,7 @@ jobs:
         working-directory: prover
         run: |
           cargo test --locked --release -p age-core -p age-verifier -p age-verifier-wasm
-          cargo test --locked --release -p age-core --features ml-dsa
+          cargo test --locked --release -p age-core --features ml-dsa-fixture
       - name: Build demo web verifier
         working-directory: prover
         run: cargo build --locked --release -p verifier-web

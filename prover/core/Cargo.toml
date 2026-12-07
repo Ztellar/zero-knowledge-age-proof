@@ -10,6 +10,8 @@ default = []
 # Optional post-quantum document signatures (FIPS 204 ML-DSA-65 for CSCA, DSC, SOD and DG15 AA).
 # Kept behind a feature so the production RSA/P-256 zkVM guest stays untouched.
 ml-dsa = ["dep:ml-dsa"]
+# Synthetic ML-DSA-65 ICAO 9303 test card builder, shared by unit tests and `prover/pq-demo`.
+ml-dsa-fixture = ["ml-dsa", "ml-dsa/pkcs8", "ml-dsa/alloc"]
 
 [dependencies]
 ml-dsa = { version = "=0.1.1", default-features = false, optional = true }

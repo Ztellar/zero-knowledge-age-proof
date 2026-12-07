@@ -24,6 +24,8 @@
 extern crate alloc;
 
 pub mod der_walk;
+#[cfg(feature = "ml-dsa-fixture")]
+pub mod pq_fixture;
 
 use alloc::vec::Vec;
 

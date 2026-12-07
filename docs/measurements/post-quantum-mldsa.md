@@ -53,7 +53,7 @@ Measured on WSL2 Ubuntu (`x86_64`) with `r0vm 3.1.0` / `risc0-zkvm 3.0.6` and `m
 
 1. **The full post-quantum chain works cleanly in `no_std` Rust and inside RISC Zero**, using
    standard RFC 9881/9882 OIDs and encodings. Native verification in `age-core` takes under
-   10 ms (`cargo test --release -p age-core --features ml-dsa`).
+   10 ms (`cargo test --release -p age-core --features ml-dsa-fixture`).
 2. **Proving ML-DSA-65 in RISC Zero without a Keccak/SHAKE precompile is 66.7× heavier than
    the accelerated RSA + P-256 circuit** (25.36 M cycles / 27 segments vs 379,900 cycles / 1
    segment). A CPU-only `succinct` prove run on desktop did not finish within 42 minutes and
