@@ -53,9 +53,9 @@ piece.
 
 Finish the redesign and turn what is distinctive into something others can reuse:
 
-- a specification of the verification protocol, with test vectors;
-- the post-quantum proof as a library;
-- an end-to-end demo with a test ID card signed with ML-DSA.
+- a specification of the verification protocol, with test vectors (done: [`protocol.md`](../protocol.md));
+- the post-quantum verifier as a reusable library (done: [`prover/verifier`](../../prover/verifier), [`prover/verifier-wasm`](../../prover/verifier-wasm) and [`packages/verifier`](../../packages/verifier));
+- an end-to-end demo with a test ID card signed with ML-DSA (done: `age-core --features ml-dsa`, [`prover/pq-demo`](../../prover/pq-demo), and [measurements](../measurements/post-quantum-mldsa.md)).
 
 - Costs: weeks of our own work, no spending.
 - Breaks when: nobody adopts the specification or the library, or ICAO's post-quantum

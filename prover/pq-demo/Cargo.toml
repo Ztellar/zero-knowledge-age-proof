@@ -1,0 +1,26 @@
+[package]
+name = "pq-demo"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "End-to-end 100% post-quantum age proof demo: ML-DSA-65 CSCA/DSC/SOD/AA + RISC Zero STARK + ML-DSA-65 presentation (decision 0008, option B)"
+
+[workspace]
+
+[dependencies]
+age-core = { path = "../core", features = ["ml-dsa"] }
+age-verifier = { path = "../verifier" }
+bincode = "1"
+ml-dsa = "=0.1.1"
+risc0-zkvm = { version = "^3.0.6" }
+sha2 = "=0.10.9"
+
+[build-dependencies]
+risc0-build = { version = "^3.0.6", features = ["unstable"] }
+
+[package.metadata.risc0]
+methods = ["guest"]
+
+[profile.release]
+debug = 1
+lto = true

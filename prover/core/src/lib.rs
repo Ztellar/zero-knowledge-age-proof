@@ -38,6 +38,9 @@ use sha2::{Digest, Sha256};
 const OID_SHA256: &[u8] = &[0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01];
 const OID_RSA_ENCRYPTION: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
 const OID_SHA256_WITH_RSA: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b];
+/// NIST `id-ml-dsa-65` (2.16.840.1.101.3.4.3.18, FIPS 204 / RFC 9881 / RFC 9882).
+#[cfg(feature = "ml-dsa")]
+const OID_ML_DSA_65: &[u8] = &[0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x12];
 const OID_MESSAGE_DIGEST: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x04];
 /// Application tag of the EF.SOD file on the chip.
 const EF_SOD: u8 = 0x77;
@@ -207,27 +210,21 @@ pub fn verify(inputs: &Inputs) -> Result<Claim, Error> {
 pub fn verify_traced(inputs: InputsRef<'_>, step: &mut dyn FnMut(&'static str)) -> Result<Claim, Error> {
     let sod = Sod::parse(inputs.sod_der)?;
     let dsc = Cert::parse(sod.dsc_der)?;
-    let csca_key = rsa_key(inputs.csca_spki)?;
-    let dsc_key = rsa_key(dsc.spki)?;
+    let csca_key = parse_signing_key(inputs.csca_spki)?;
+    let dsc_key = parse_signing_key(dsc.spki)?;
     step("1 parse + keys");
 
     // 1. DSC signed by the CSCA.
-    if dsc.signature_algorithm != OID_SHA256_WITH_RSA {
-        return Err(Error::Algorithm);
-    }
-    verify_rsa(&csca_key, dsc.tbs, dsc.signature).map_err(|_| Error::DscSignature)?;
-    step("2 DSC signature (RSA)");
+    verify_dsc_signature(&csca_key, &dsc)?;
+    step("2 DSC signature");
 
     // 2. Signed attributes signed by the DSC. They are stored as [0] IMPLICIT but signed as a
-    // DER SET, so the tag byte is swapped before hashing.
-    if sod.digest_algorithm != OID_SHA256
-        || !(sod.signature_algorithm == OID_RSA_ENCRYPTION || sod.signature_algorithm == OID_SHA256_WITH_RSA)
-    {
+    // DER SET, so the tag byte is swapped before hashing/verifying.
+    if sod.digest_algorithm != OID_SHA256 {
         return Err(Error::Algorithm);
     }
-    let attrs_hash = Sha256::new().chain_update([SET]).chain_update(&sod.signed_attrs.raw[1..]).finalize();
-    verify_rsa_prehashed(&dsc_key, &attrs_hash, sod.signature).map_err(|_| Error::SodSignature)?;
-    step("3 SOD signature (RSA)");
+    verify_sod_signature(&dsc_key, &sod)?;
+    step("3 SOD signature");
 
     // 3. messageDigest covers the LDSSecurityObject.
     let expected = message_digest(sod.signed_attrs.value).ok_or(Error::MessageDigest)?;
@@ -260,10 +257,7 @@ pub fn verify_traced(inputs: InputsRef<'_>, step: &mut dyn FnMut(&'static str)) 
             if dg_hash(sod.lds, 15).ok_or(Error::Dg15Hash)? != Sha256::digest(inputs.dg15).as_slice() {
                 return Err(Error::Dg15Hash);
             }
-            let key = p256_key(inputs.dg15)?;
-            let signature =
-                p256::ecdsa::Signature::from_slice(inputs.aa_signature).map_err(|_| Error::ActiveAuthentication)?;
-            key.verify(&inputs.device_key_sha256[..8], &signature).map_err(|_| Error::ActiveAuthentication)?;
+            verify_active_auth(inputs.dg15, &inputs.device_key_sha256[..8], inputs.aa_signature)?;
             true
         }
         _ => return Err(Error::ActiveAuthentication),
@@ -502,19 +496,108 @@ const fn hex32(s: &str) -> [u8; 32] {
     out
 }
 
-/// SubjectPublicKeyInfo ::= SEQUENCE { AlgorithmIdentifier, BIT STRING { RSAPublicKey } },
-/// RSAPublicKey ::= SEQUENCE { modulus INTEGER, publicExponent INTEGER }.
-/// `RsaPublicKey::new` still enforces the size limits on both numbers.
-fn rsa_key(spki: &[u8]) -> Result<RsaPublicKey, Error> {
-    let (spki, _) = expect(spki, SEQUENCE).ok_or(Error::Asn1)?;
-    let mut parts = children(spki.value);
-    if algorithm_oid(next(&mut parts, SEQUENCE)?)? != OID_RSA_ENCRYPTION {
-        return Err(Error::UnsupportedKey);
-    }
+enum SigningPubKey {
+    Rsa(RsaPublicKey),
+    #[cfg(feature = "ml-dsa")]
+    MlDsa65(alloc::boxed::Box<ml_dsa::VerifyingKey<ml_dsa::MlDsa65>>),
+}
+
+fn parse_signing_key(spki: &[u8]) -> Result<SigningPubKey, Error> {
+    let (spki_tlv, _) = expect(spki, SEQUENCE).ok_or(Error::Asn1)?;
+    let mut parts = children(spki_tlv.value);
+    let oid = algorithm_oid(next(&mut parts, SEQUENCE)?)?;
     let bits = match next(&mut parts, BIT_STRING)?.value.split_first() {
         Some((0, bits)) => bits,
         _ => return Err(Error::Asn1),
     };
+    match oid {
+        OID_RSA_ENCRYPTION => rsa_key_from_bits(bits).map(SigningPubKey::Rsa),
+        #[cfg(feature = "ml-dsa")]
+        OID_ML_DSA_65 => ml_dsa_65_key_from_bits(bits).map(SigningPubKey::MlDsa65),
+        _ => Err(Error::UnsupportedKey),
+    }
+}
+
+fn verify_dsc_signature(csca_key: &SigningPubKey, dsc: &Cert<'_>) -> Result<(), Error> {
+    match csca_key {
+        SigningPubKey::Rsa(key) => {
+            if dsc.signature_algorithm != OID_SHA256_WITH_RSA {
+                return Err(Error::Algorithm);
+            }
+            verify_rsa(key, dsc.tbs, dsc.signature).map_err(|_| Error::DscSignature)
+        }
+        #[cfg(feature = "ml-dsa")]
+        SigningPubKey::MlDsa65(key) => {
+            if dsc.signature_algorithm != OID_ML_DSA_65 {
+                return Err(Error::Algorithm);
+            }
+            verify_ml_dsa_65(key, dsc.tbs, dsc.signature).map_err(|_| Error::DscSignature)
+        }
+    }
+}
+
+fn verify_sod_signature(dsc_key: &SigningPubKey, sod: &Sod<'_>) -> Result<(), Error> {
+    match dsc_key {
+        SigningPubKey::Rsa(key) => {
+            if !(sod.signature_algorithm == OID_RSA_ENCRYPTION || sod.signature_algorithm == OID_SHA256_WITH_RSA) {
+                return Err(Error::Algorithm);
+            }
+            let attrs_hash = Sha256::new().chain_update([SET]).chain_update(&sod.signed_attrs.raw[1..]).finalize();
+            verify_rsa_prehashed(key, &attrs_hash, sod.signature).map_err(|_| Error::SodSignature)
+        }
+        #[cfg(feature = "ml-dsa")]
+        SigningPubKey::MlDsa65(key) => {
+            if sod.signature_algorithm != OID_ML_DSA_65 {
+                return Err(Error::Algorithm);
+            }
+            let mut attrs = Vec::with_capacity(sod.signed_attrs.raw.len());
+            attrs.push(SET);
+            attrs.extend_from_slice(&sod.signed_attrs.raw[1..]);
+            verify_ml_dsa_65(key, &attrs, sod.signature).map_err(|_| Error::SodSignature)
+        }
+    }
+}
+
+fn verify_active_auth(dg15: &[u8], challenge: &[u8], signature: &[u8]) -> Result<(), Error> {
+    let (file, _) = expect(dg15, EF_DG15).ok_or(Error::Asn1)?;
+    let (spki, _) = expect(file.value, SEQUENCE).ok_or(Error::Asn1)?;
+    let mut parts = children(spki.value);
+    let oid = algorithm_oid(next(&mut parts, SEQUENCE)?)?;
+    match oid {
+        OID_EC_PUBLIC_KEY => {
+            let key = p256_key(dg15)?;
+            let sig = p256::ecdsa::Signature::from_slice(signature).map_err(|_| Error::ActiveAuthentication)?;
+            key.verify(challenge, &sig).map_err(|_| Error::ActiveAuthentication)
+        }
+        #[cfg(feature = "ml-dsa")]
+        OID_ML_DSA_65 => {
+            let bits = match next(&mut parts, BIT_STRING)?.value.split_first() {
+                Some((0, bits)) => bits,
+                _ => return Err(Error::Asn1),
+            };
+            let key = ml_dsa_65_key_from_bits(bits)?;
+            verify_ml_dsa_65(&key, challenge, signature).map_err(|_| Error::ActiveAuthentication)
+        }
+        _ => Err(Error::UnsupportedKey),
+    }
+}
+
+#[cfg(feature = "ml-dsa")]
+fn ml_dsa_65_key_from_bits(bits: &[u8]) -> Result<alloc::boxed::Box<ml_dsa::VerifyingKey<ml_dsa::MlDsa65>>, Error> {
+    let encoded = ml_dsa::EncodedVerifyingKey::<ml_dsa::MlDsa65>::try_from(bits).map_err(|_| Error::UnsupportedKey)?;
+    Ok(alloc::boxed::Box::new(ml_dsa::VerifyingKey::<ml_dsa::MlDsa65>::decode(&encoded)))
+}
+
+#[cfg(feature = "ml-dsa")]
+fn verify_ml_dsa_65(key: &ml_dsa::VerifyingKey<ml_dsa::MlDsa65>, message: &[u8], signature: &[u8]) -> Result<(), ()> {
+    let encoded = ml_dsa::EncodedSignature::<ml_dsa::MlDsa65>::try_from(signature).map_err(|_| ())?;
+    let sig = ml_dsa::Signature::<ml_dsa::MlDsa65>::decode(&encoded).ok_or(())?;
+    key.verify_with_context(message, &[], &sig).then_some(()).ok_or(())
+}
+
+/// RSAPublicKey ::= SEQUENCE { modulus INTEGER, publicExponent INTEGER }.
+/// `RsaPublicKey::new` still enforces the size limits on both numbers.
+fn rsa_key_from_bits(bits: &[u8]) -> Result<RsaPublicKey, Error> {
     let (key, _) = expect(bits, SEQUENCE).ok_or(Error::Asn1)?;
     let mut numbers = children(key.value);
     let n = next(&mut numbers, INTEGER)?.value;
