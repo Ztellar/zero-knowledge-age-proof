@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust verifiers & WASM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: prover -> target
+      - name: Run Rust verifier tests
+        working-directory: prover
+        run: cargo test --release -p age-core -p age-verifier -p age-verifier-wasm
+      - name: Build demo web verifier
+        working-directory: prover
+        run: cargo build --release -p verifier-web
+      - name: Build WebAssembly verifier
+        run: prover/scripts/build-wasm.sh
+      - name: Upload WebAssembly module
+        uses: actions/upload-artifact@v4
+        with:
+          name: age-verifier-wasm
+          path: prover/target/wasm/age_verifier.wasm
+          retention-days: 1
+
+  verifier-package:
+    name: zkage-verifier (pnpm)
+    needs: rust
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/verifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: age-verifier-wasm
+          path: prover/target/wasm
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.1.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: packages/verifier/pnpm-lock.yaml
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+      - name: Build and test package
+        run: pnpm test
+      - name: Check Express example syntax
+        run: node --check examples/express/server.mjs
+      - name: Audit dependencies
+        run: pnpm audit --audit-level=high
+      - name: Verify tarball contents
+        run: pnpm pack --dry-run
+
+  android:
+    name: Android unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run Kotlin unit tests
+        working-directory: android
+        run: ./gradlew :verifier:test :app:testDebugUnitTest
+
+  scripts:
+    name: Scripts syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python scripts
+        run: |
+          python3 -c 'import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ("android/verifier/gen_csca.py", "prover/fixtures/gen.py")]'
+      - name: Validate POSIX shell scripts
+        run: |
+          for f in prover/scripts/*.sh; do
+            sh -n "$f"
+          done
+
+  cargo-audit:
+    name: Rust security advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@cargo-audit
+      - name: Audit Cargo.lock
+        # RUSTSEC-2023-0071 (Marvin Attack on RSA decryption): age-core only performs RSA
+        # signature verification with public keys, never private-key decryption.
+        run: cargo audit --file prover/Cargo.lock --ignore RUSTSEC-2023-0071
