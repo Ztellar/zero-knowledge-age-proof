@@ -48,7 +48,15 @@ object Presentation {
                 parsed.rawPath.isNullOrEmpty() && parsed.rawQuery == null && parsed.rawFragment == null,
         )
         val url = query.getValue("url")
-        require(url.startsWith("$origin/") && URI(url).run { scheme == "https" && rawFragment == null })
+        val parsedUrl = URI(url)
+        require(
+            url.startsWith("$origin/") &&
+                parsedUrl.scheme == "https" &&
+                parsedUrl.host == parsed.host &&
+                parsedUrl.port == parsed.port &&
+                parsedUrl.rawUserInfo == null &&
+                parsedUrl.rawFragment == null,
+        )
         Request(origin, url, hex(query.getValue("challenge"), 32), query["pin"]?.let { hex(it, 32) })
     }.getOrNull()
 

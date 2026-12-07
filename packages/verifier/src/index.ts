@@ -169,10 +169,20 @@ function checkOrigin(origin: string): string {
 
 function checkUrl(url: string, origin: string): string {
   if (!url.startsWith(origin + '/')) throw new TypeError(`url must start with ${origin}/`)
+  let parsed: URL
   try {
-    new URL(url)
+    parsed = new URL(url)
   } catch {
     throw new TypeError(`url is not a URL: ${url}`)
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.origin !== origin ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.hash !== ''
+  ) {
+    throw new TypeError(`url must stay on ${origin} without credentials or fragment`)
   }
   return url
 }

@@ -115,3 +115,24 @@ test('the CSCA list matches the one in the WebAssembly module', () => {
   assert.equal(rows.length, 4)
   assert.deepEqual(CHILE_CSCAS, rows)
 })
+
+test('rejects URLs with fragments and handles crafted bincode length prefixes without poisoning WASM', async () => {
+  assert.throws(() => newAgeRequest({ origin: 'https://shop.example', url: 'https://shop.example/proof#frag' }), TypeError)
+
+  // Body layout: u32 receiptLen | receipt (bincode variant 0 + huge Vec length) | u32 keyLen | key | u32 sigLen | sig
+  const receipt = new Uint8Array(12)
+  const rView = new DataView(receipt.buffer)
+  rView.setUint32(0, 0, true)
+  rView.setBigUint64(4, 0x7fffffffn, true)
+  const crafted = new Uint8Array(4 + receipt.length + 4 + 32 + 4 + 64)
+  const bView = new DataView(crafted.buffer)
+  bView.setUint32(0, receipt.length, true)
+  crafted.set(receipt, 4)
+  bView.setUint32(4 + receipt.length, 32, true)
+  bView.setUint32(4 + receipt.length + 4 + 32, 64, true)
+
+  assert.deepEqual(await verifyAge(crafted, vector), { accepted: false, reason: 'proof' })
+  // Subsequent valid proof must still succeed cleanly.
+  const ok = await verifyAge(body, vector)
+  assert.equal(ok.accepted, true)
+})

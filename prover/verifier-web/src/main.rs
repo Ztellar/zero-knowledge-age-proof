@@ -32,11 +32,20 @@ use sha2::{Digest, Sha256};
 const SESSION_TTL: Duration = Duration::from_secs(5 * 60);
 /// A presentation is ~227 KB; anything much larger is not one.
 const MAX_BODY: usize = 1 << 20;
+/// Cap in-memory pending sessions so repeated `GET /` requests cannot exhaust memory.
+const MAX_SESSIONS: usize = 10_000;
+
+enum SessionState {
+    Pending,
+    /// Challenge claimed by an in-flight POST; blocks concurrent replay while verifying.
+    Verifying,
+    Done(Outcome),
+}
 
 struct Session {
     challenge: [u8; 32],
     created: Instant,
-    outcome: Option<Outcome>,
+    state: SessionState,
 }
 
 #[derive(Clone, Serialize)]
@@ -112,13 +121,16 @@ async fn main() {
 }
 
 /// A new session per page load: a fresh challenge and its QR.
-async fn page(State(state): State<Arc<AppState>>) -> Html<String> {
+async fn page(State(state): State<Arc<AppState>>) -> Response {
     let challenge: [u8; 32] = rand::random();
     let id = hex::encode(rand::random::<[u8; 16]>());
     {
         let mut sessions = state.sessions.lock().unwrap();
         sessions.retain(|_, s| s.created.elapsed() < SESSION_TTL);
-        sessions.insert(id.clone(), Session { challenge, created: Instant::now(), outcome: None });
+        if sessions.len() >= MAX_SESSIONS {
+            return (StatusCode::SERVICE_UNAVAILABLE, "too many active sessions").into_response();
+        }
+        sessions.insert(id.clone(), Session { challenge, created: Instant::now(), state: SessionState::Pending });
     }
     // docs/protocol.md, version 2, with the pin this demo's self-signed certificate needs.
     let url = format!("{}/sessions/{id}/presentation", state.origin);
@@ -135,14 +147,14 @@ async fn page(State(state): State<Arc<AppState>>) -> Html<String> {
         .min_dimensions(280, 280)
         .quiet_zone(true)
         .build();
-    Html(include_str!("page.html").replace("{{QR}}", &qr).replace("{{SESSION}}", &id).replace("{{ORIGIN}}", &state.origin).replace("{{LINK}}", &link.replace('&', "&amp;")))
+    Html(include_str!("page.html").replace("{{QR}}", &qr).replace("{{SESSION}}", &id).replace("{{ORIGIN}}", &state.origin).replace("{{LINK}}", &link.replace('&', "&amp;"))).into_response()
 }
 
 async fn status(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
     let sessions = state.sessions.lock().unwrap();
     match sessions.get(&id) {
         None => StatusCode::NOT_FOUND.into_response(),
-        Some(Session { outcome: Some(outcome), .. }) => Json(outcome.clone()).into_response(),
+        Some(Session { state: SessionState::Done(outcome), .. }) => Json(outcome.clone()).into_response(),
         Some(_) => Json(serde_json::json!({ "state": "pending" })).into_response(),
     }
 }
@@ -150,14 +162,23 @@ async fn status(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> R
 /// Body: `u32 LE length | receipt | u32 LE length | device key SPKI | u32 LE length | signature`.
 async fn present(State(state): State<Arc<AppState>>, Path(id): Path<String>, body: Bytes) -> Response {
     let challenge = {
-        let sessions = state.sessions.lock().unwrap();
-        match sessions.get(&id) {
-            Some(s) if s.outcome.is_none() && s.created.elapsed() < SESSION_TTL => s.challenge,
-            Some(s) if s.outcome.is_some() => return (StatusCode::CONFLICT, "already answered").into_response(),
+        let mut sessions = state.sessions.lock().unwrap();
+        match sessions.get_mut(&id) {
+            Some(s) if matches!(s.state, SessionState::Pending) && s.created.elapsed() < SESSION_TTL => {
+                // Claim single-use before releasing the lock to prevent concurrent replay (TOCTOU).
+                s.state = SessionState::Verifying;
+                s.challenge
+            }
+            Some(s) if !matches!(s.state, SessionState::Pending) => {
+                return (StatusCode::CONFLICT, "already answered").into_response();
+            }
             _ => return (StatusCode::NOT_FOUND, "unknown or expired session").into_response(),
         }
     };
     let Some(presentation) = Presentation::from_body(&body) else {
+        if let Some(session) = state.sessions.lock().unwrap().get_mut(&id) {
+            session.state = SessionState::Done(Outcome::Rejected { reason: "malformed_body".into() });
+        }
         return (StatusCode::BAD_REQUEST, "malformed presentation").into_response();
     };
 
@@ -182,7 +203,7 @@ async fn present(State(state): State<Arc<AppState>>, Path(id): Path<String>, bod
         Err(rejection) => Outcome::Rejected { reason: rejection.code().into() },
     };
     if let Some(session) = state.sessions.lock().unwrap().get_mut(&id) {
-        session.outcome = Some(outcome.clone());
+        session.state = SessionState::Done(outcome.clone());
     }
     Json(outcome).into_response()
 }

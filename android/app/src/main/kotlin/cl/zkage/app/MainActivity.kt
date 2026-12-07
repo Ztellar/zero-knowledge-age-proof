@@ -364,7 +364,7 @@ class MainActivity : ComponentActivity() {
             is Screen.FaceNotice -> FaceNoticeScreen({ matchFace(s.read) }) { screen = Screen.CardOk(s.read) }
             is Screen.Face -> Face(s)
             is Screen.FaceTimeout -> FaceTimeoutScreen({ screen = Screen.Face(s.read, s.photo) }, ::home)
-            is Screen.Confirm -> ConfirmScreen(s.request.origin, { present(s.request) }, ::home)
+            is Screen.Confirm -> ConfirmScreen(s.request.origin, s.request.certSha256 != null, { present(s.request) }, ::home)
             Screen.Presenting -> SendingScreen()
             is Screen.Presented -> when (val o = s.outcome) {
                 is Presenter.Outcome.Accepted -> AcceptedScreen(s.request.origin, ::home)

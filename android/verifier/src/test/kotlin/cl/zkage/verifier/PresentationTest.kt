@@ -47,10 +47,11 @@ class PresentationTest {
         assertNull(Presentation.parse(link("http://shop.example", "http://shop.example/p")))
         assertNull(Presentation.parse(link("https://shop.example/x", "https://shop.example/x/p")))
         assertNull(Presentation.parse(link("https://u@shop.example", "https://u@shop.example/p")))
-        // A url on another origin, including one that only starts like it.
+        // A url on another origin, including one that only starts like it, or with a fragment.
         assertNull(Presentation.parse(link(url = "https://evil.example/p")))
         assertNull(Presentation.parse(link(url = "https://shop.example.evil.example/p")))
         assertNull(Presentation.parse(link(url = "https://shop.example")))
+        assertNull(Presentation.parse(link(url = "https://shop.example/p#frag")))
         // A short challenge, a bad pin, a parameter twice.
         assertNull(Presentation.parse(link(challenge = "82")))
         assertNull(Presentation.parse(link(extra = "&pin=07")))

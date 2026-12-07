@@ -643,7 +643,7 @@ fun ReadyScreen(provedOn: LocalDate?, details: List<String>, onShow: () -> Unit,
 // ——— Showing the proof ———
 
 @Composable
-fun ConfirmScreen(origin: String, onShow: () -> Unit, onCancel: () -> Unit) {
+fun ConfirmScreen(origin: String, pinned: Boolean, onShow: () -> Unit, onCancel: () -> Unit) {
     val c = App.colors
     Page(top = { BackButton(onCancel) }, actions = { PrimaryButton("Mostrar prueba", onShow); SecondaryButton("Cancelar", onCancel) }) {
         Title("¿Mostrar tu prueba a este sitio?", Modifier.padding(bottom = 16.dp))
@@ -656,6 +656,14 @@ fun ConfirmScreen(origin: String, onShow: () -> Unit, onCancel: () -> Unit) {
             Text(origin.removePrefix("https://"), style = MaterialTheme.typography.titleLarge, color = c.text)
         }
         Text("Revisa que sea el sitio del lugar donde estás.", style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 8.dp))
+        if (pinned) {
+            InfoPanel(
+                Glyph.Alert,
+                "Certificado autofirmado (modo demo)",
+                "Este código pide confiar en un certificado fijado en el QR en lugar del normal del teléfono. Acéptalo sólo en demostraciones locales.",
+                Modifier.padding(top = 12.dp),
+            )
+        }
         SectionTitle("Va a saber")
         MarkRow("Que eres mayor de 18", Mark.Done)
         SectionTitle("No va a saber")

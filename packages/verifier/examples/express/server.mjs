@@ -11,6 +11,7 @@ import { CHALLENGE_TTL_SECONDS, MAX_BODY_BYTES, newAgeRequest, phoneResponse, ve
 
 const ORIGIN = process.env.ORIGIN ?? 'https://localhost:3000'
 const PORT = Number(process.env.PORT ?? 3000)
+const MAX_SESSIONS = 10_000
 
 /** Session id → { challenge, expiresAt, result }. The challenge is dropped once answered. */
 const sessions = new Map()
@@ -20,6 +21,11 @@ app.disable('x-powered-by')
 
 // 1. The page: a fresh challenge and its QR code for every visit.
 app.get('/', (req, res) => {
+  if (sessions.size >= MAX_SESSIONS) {
+    const now = new Date()
+    for (const [id, s] of sessions) if (s.expiresAt < now) sessions.delete(id)
+    if (sessions.size >= MAX_SESSIONS) return res.status(503).send('too many active sessions')
+  }
   const id = crypto.randomUUID()
   const request = newAgeRequest({ origin: ORIGIN, url: `${ORIGIN}/age/proof?s=${id}` })
   sessions.set(id, { challenge: request.challenge, expiresAt: request.expiresAt, result: null })

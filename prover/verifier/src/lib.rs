@@ -16,6 +16,7 @@ mod chile_csca;
 pub use chile_csca::CHILE_CSCAS;
 
 use age_core::{Claim, Date};
+use bincode::Options;
 use ml_dsa::pkcs8::DecodePublicKey;
 use ml_dsa::{EncodedSignature, MlDsa65, Signature, VerifyingKey};
 use risc0_zkvm::sha::Digest as Risc0Digest;
@@ -31,6 +32,10 @@ pub const IMAGE_ID: [u8; 32] = [
     0xa4, 0x37, 0x1d, 0x28, 0x30, 0x46, 0x20, 0x15,
     0x16, 0x6c, 0x9a, 0x21, 0x1a, 0x89, 0x0a, 0xba,
 ];
+
+/// Maximum serialized receipt size accepted before deserialization (1 MiB).
+/// Prevents unbounded allocation DoS from crafted length prefixes in bincode v1.
+pub const MAX_RECEIPT_BYTES: u64 = 1 << 20;
 
 /// Domain separation for the signed message, so a device signature cannot be reused for
 /// anything else.
@@ -140,7 +145,14 @@ pub fn verify(
     today: Date,
     policy: &Policy,
 ) -> Result<Claim, Rejection> {
-    let receipt: Receipt = bincode::deserialize(&presentation.receipt).map_err(|_| Rejection::Proof)?;
+    if presentation.receipt.len() as u64 > MAX_RECEIPT_BYTES {
+        return Err(Rejection::Proof);
+    }
+    let receipt: Receipt = bincode::DefaultOptions::new()
+        .with_fixint_encoding()
+        .with_limit(MAX_RECEIPT_BYTES)
+        .deserialize(&presentation.receipt)
+        .map_err(|_| Rejection::Proof)?;
     receipt.verify(Risc0Digest::from_bytes(IMAGE_ID)).map_err(|_| Rejection::Proof)?;
     let claim: Claim = receipt.journal.decode().map_err(|_| Rejection::Proof)?;
     check_claim(&claim, today, policy)?;
@@ -235,6 +247,18 @@ mod tests {
         claim.chip_authenticated = false;
         policy.require_chip_authentication = false;
         assert_eq!(check_claim(&claim, d(2026, 10, 26), &policy), Ok(()));
+    }
+
+    /// A crafted bincode length prefix claiming gigabytes must fail cleanly under `MAX_RECEIPT_BYTES`.
+    #[test]
+    fn rejects_unbounded_bincode_allocation() {
+        let mut crafted = Vec::new();
+        // Enum variant 0 (InnerReceipt::Composite) followed by a huge Vec<u8> length prefix.
+        crafted.extend_from_slice(&0u32.to_le_bytes());
+        crafted.extend_from_slice(&0x7fff_ffffu64.to_le_bytes());
+        let p = Presentation { receipt: crafted, device_key_spki: vec![0; 32], signature: vec![0; 64] };
+        let policy = Policy { trusted_cscas: vec![[1; 32]], min_age: 18, max_proof_age_days: 365, require_chip_authentication: true };
+        assert_eq!(verify(&p, "https://verifier.example", &[0; 32], d(2026, 10, 22), &policy), Err(Rejection::Proof));
     }
 
     /// The app builds the same bytes (`PresentationTest` in Kotlin checks this vector).
