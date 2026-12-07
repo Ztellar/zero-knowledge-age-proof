@@ -33,7 +33,7 @@ jobs:
       - name: Build WebAssembly verifier
         run: prover/scripts/build-wasm.sh
       - name: Upload WebAssembly module
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: age-verifier-wasm
           path: prover/target/wasm/age_verifier.wasm
