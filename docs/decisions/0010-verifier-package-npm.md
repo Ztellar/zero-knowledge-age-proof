@@ -1,7 +1,6 @@
 # 0010 — An npm package so any service can verify the proof
 
-Date: 2026-10-30. Status: **accepted, being built** (2026-10-30). Done: steps 1 to 5. **Not done: step 6**, so no
-phone has used protocol version 2 yet. The package is not published to npm. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
+Date: 2026-10-30. Status: **accepted, implemented** (2026-12-06). Steps 1 to 6 done. The package is not published to npm yet. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
 changes the protocol of [0005](0005-web-verifier-with-qr.md).
 
 ## Context
@@ -132,7 +131,15 @@ their own verifier without reading the code.
    with a phone.
 5. `verifier-web` on v2, built on `verify` as today (done on 2026-10-30). It still pins its
    self-signed certificate, for the local demo.
-6. Test it end to end with the S25 and the real ID card.
+6. Test it end to end with the S25 and the real ID card (done on 2026-12-06). On the S25
+   running Android 17 (API 37, `am memory-limiter status` disabled), the app scanned the back
+   of the real ID card, read the chip, matched the face, generated a new proof, and presented
+   it over protocol v2 via `adb reverse` to both `verifier-web` and a local HTTPS wrapper
+   calling `zkage-verifier` (`verifyAge`, `phoneResponse`, custom route `/age/proof?s=…`).
+   `zkage-verifier` accepted the 229,073-byte presentation in **40.8 ms** in Node 22 on
+   Windows (`chipAuthenticated: true`, `minAge: 18`). Both local tests
+   used `pin`; browser-style CA validation without `pin` has not yet been tried against a
+   live public HTTPS host.
 
 Publishing to npm needs the user's account and is outside this decision: meanwhile the
 package can be installed from the repository.

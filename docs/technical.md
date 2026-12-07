@@ -46,7 +46,7 @@ age, the hash of the phone's ML-DSA key, and `chip_authenticated`.
 | Layer | Algorithm | Post-quantum? |
 | --- | --- | --- |
 | Zero-knowledge proof | RISC Zero succinct STARK, not wrapped in Groth16 | Yes, because it only uses hash functions. It is the central piece |
-| Signature on each presentation | ML-DSA-65 (FIPS 204) | Yes. On the S25 the key is a software key, with its seed encrypted by a StrongBox AES key. Keystore support for ML-DSA arrives in Android 17 (API 37) |
+| Signature on each presentation | ML-DSA-65 (FIPS 204) | Yes. On the S25 the key is a software key, with its seed encrypted by a StrongBox AES key. Keystore support for ML-DSA arrives in Android 17 (API 37), but phones upgraded from older Android releases (like the S25, still on KeyMint 3.0) lack ML-DSA in KeyMint firmware and fall back to the StrongBox-wrapped seed |
 | Civil Registry signatures (CSCA → DSC → SOD) | RSA 2048/3072/4096 with SHA-256 | **No**, and it does not depend on this project |
 | Chip Active Authentication | ECDSA P-256 | **No**: it is the ID card's key |
 | Channel to the web verifier | rustls TLS with the `ring` provider and a self-signed certificate pinned by the QR code | **No**: `ring` has no ML-KEM, so the key exchange is classical. It protects the privacy of what is sent; validity comes from the proof and the signature |
@@ -86,9 +86,10 @@ conditions are in [`docs/measurements/`](measurements).
   ([decision 0007](decisions/0007-face-match.md)).
 - **The binding between the chip and the phone's key is 64 bits**: the Active Authentication
   challenge is 8 bytes ([decision 0006](decisions/0006-active-authentication-in-proof.md)).
-- **It has been tested on one phone only**, a Galaxy S25 with 12 GB of RAM. A mid-range or
-  older phone, or Android 17's per-app memory limit, may make the proof take much longer or
-  not finish: it has not been measured.
+- **It has been tested on one phone only**, a Galaxy S25 with 12 GB of RAM (Android 16 and
+  Android 17; on this S25 running Android 17, `am memory-limiter status` reports `disabled`).
+  A mid-range or older phone, or a device where Android 17's per-app memory limit is enabled,
+  may make the proof take much longer or not finish: it has not been measured.
 - **The debug APK is 200 MB** from a clean build. 104 MB are the prover and face match
   library, and 39 MB the face models.
 - **Only Chilean ID cards are accepted**, against Chile's 4 CSCAs in
@@ -216,6 +217,6 @@ Android's instrumented tests delete keys and uninstall the app. Run them only on
 | Document | Type |
 | --- | --- |
 | [`plan.md`](plan.md) | Plan by stages and its status |
-| [`protocol.md`](protocol.md) | Presentation protocol specification, version 2 (not implemented yet) |
+| [`protocol.md`](protocol.md) | Presentation protocol specification, version 2 |
 | [`decisions/`](decisions) | Decisions, 0001 to 0010 |
 | [`measurements/`](measurements) | Measurements, with date and conditions |

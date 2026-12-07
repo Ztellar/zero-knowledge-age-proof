@@ -66,8 +66,12 @@ Ways to close it, both outside the first version:
   the proof carries, so a proof that fails halfway through the switch does not break the
   previous one. On the Android 17 emulator the KeyMint is `SoftKeymaster`, which does not
   generate ML-DSA (`TRANSACTION_FAILED` with `Algorithm(ML_DSA)`, `MlDsaVariant(ML_DSA_65)`):
-  the app falls back to software and says why. **The Keystore branch is still untested on a
-  phone with ML-DSA**, and so is the migration; it will be seen on the S25 with Android 17.
+  the app falls back to software and says why. On the S25 after upgrading to Android 17
+  (checked on 2026-12-06), both TEE and StrongBox remain at KeyMint 3.0
+  (`hardware_keystore=300`, `strongbox_keystore=300`), so the Keystore rejects ML-DSA-65 and
+  the app falls back to the StrongBox-wrapped software seed as designed. **The Keystore
+  ML-DSA branch and migration remain untested on a phone whose KeyMint firmware supports
+  ML-DSA.**
   The journal publishes the SHA-256 of the public key (DER SubjectPublicKeyInfo), not the
   whole key (1,974 bytes): the presentation sends it along with the signature.
 - **How long the proof is valid.** The journal carries the date it was made. How long a

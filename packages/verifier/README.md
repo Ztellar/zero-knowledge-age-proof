@@ -7,10 +7,10 @@ post-quantum zero-knowledge proof that its holder is over 18. This package check
 in your Node server: you learn that the person is at least the age you ask for, and nothing
 else. No name, ID number, date of birth or photo reaches you.
 
-> **Status (2026-10-30): not published to npm, and not yet tried with a phone.** The package
-> and the app implement version 2 of the [protocol](../../docs/protocol.md), and the package
-> passes its tests against the protocol's test vectors, but no phone has sent it a proof yet
-> ([decision 0010](../../docs/decisions/0010-verifier-package-npm.md), step 6).
+> **Status (2026-12-06): not published to npm yet.** Implemented and tested end to end with a
+> Galaxy S25 and a real Chilean ID card (40.8 ms in Node 22 on Windows, over local HTTPS with
+> `pin`; normal CA-signed HTTPS without `pin` has not yet been tried against a live domain;
+> [decision 0010](../../docs/decisions/0010-verifier-package-npm.md)).
 
 ## How it works
 
@@ -25,8 +25,8 @@ verifier. Nothing is sent anywhere else.
 ## Install
 
 Requires Node 20 or later. While it is not on npm, build it from the repository (you need
-Rust, the RISC Zero toolchain and the `wasm32-unknown-unknown` target; see the
-[technical documentation](../../docs/technical.md#getting-started)):
+Rust and the `wasm32-unknown-unknown` target; `age-verifier` pins the guest image ID so the
+RISC Zero guest toolchain is not needed to build the verifier):
 
 ```sh
 cd packages/verifier
