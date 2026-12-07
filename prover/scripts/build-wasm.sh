@@ -6,7 +6,7 @@
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 # No debug info: the release profile keeps line tables for the native prover.
-(cd "$here" && cargo build --release -p age-verifier-wasm --target wasm32-unknown-unknown \
+(cd "$here" && cargo build --locked --release -p age-verifier-wasm --target wasm32-unknown-unknown \
     --config profile.release.debug=0 --config profile.release.strip=true)
 
 mkdir -p "$here/target/wasm"

@@ -27,9 +27,7 @@ export function initVerifier(source?: WebAssembly.Module | BufferSource): Promis
 async function compile(source?: WebAssembly.Module | BufferSource): Promise<WebAssembly.Module> {
   if (source instanceof WebAssembly.Module) return source
   const bytes: BufferSource =
-    source === undefined
-      ? await (await import('node:fs/promises')).readFile(new URL('./age_verifier.wasm', import.meta.url))
-      : source
+    source ?? (await (await import('node:fs/promises')).readFile(new URL('./age_verifier.wasm', import.meta.url)))
   return WebAssembly.compile(bytes)
 }
 
