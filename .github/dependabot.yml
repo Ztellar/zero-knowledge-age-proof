@@ -11,11 +11,20 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # Keep @types/node aligned with engines.node (>=20).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: cargo
     directory: /prover
     schedule:
       interval: weekly
+    ignore:
+      # Exact-pinned to match RISC Zero zkVM hardware-accelerated guest patches.
+      - dependency-name: "p256"
+      - dependency-name: "rsa"
+      - dependency-name: "sha2"
 
   - package-ecosystem: gradle
     directory: /android
