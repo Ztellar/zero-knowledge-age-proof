@@ -72,6 +72,7 @@ signatures are RSA, and the state chooses them
 | --- | --- |
 | Android app | **Works.** Tested with a real ID card on a Galaxy S25 (Android 16 on 2026-10-29 with protocol v1, and Android 17 on 2026-12-06 with protocol v2): it read the chip, matched the face, made the proof and both the web verifier and `zkage-verifier` accepted it. Tested only on that phone |
 | Accessible interface (dark mode, text up to 200%, screen reader labels) | Implemented on 2026-10-29. Walked through on the S25 with the real ID card end to end: back-of-card scan, chip read, face match, proof generation and v2 presentation (2026-12-06). Still to test: using it with TalkBack |
+| Fingerprint to open the app | Implemented and tried on the S25 on 2026-12-07 ([decision 0011](docs/decisions/0011-fingerprint-to-open-the-app.md)) |
 | Web verifier | **Reference only.** Works on a local network, for demos |
 | iOS | **Not available.** There is no iPhone code |
 | npm package for businesses | **Built and tested with a phone, not published** ([below](#for-businesses-an-npm-package)) |

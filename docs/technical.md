@@ -84,6 +84,9 @@ conditions are in [`docs/measurements/`](measurements).
   face against the chip photo, but anyone who builds the code without that check makes
   equally valid proofs. Also, the liveness check stops a photo, not a video or a mask
   ([decision 0007](decisions/0007-face-match.md)).
+- **The fingerprint lock is only in the interface.** The app asks for the fingerprint (or the
+  phone's PIN) to open, but the phone's key does not require it in the Keystore
+  ([decision 0011](decisions/0011-fingerprint-to-open-the-app.md)).
 - **The binding between the chip and the phone's key is 64 bits**: the Active Authentication
   challenge is 8 bytes ([decision 0006](decisions/0006-active-authentication-in-proof.md)).
 - **It has been tested on one phone only**, a Galaxy S25 with 12 GB of RAM (Android 16 and
@@ -219,5 +222,5 @@ Android's instrumented tests delete keys and uninstall the app. Run them only on
 | --- | --- |
 | [`plan.md`](plan.md) | Plan by stages and its status |
 | [`protocol.md`](protocol.md) | Presentation protocol specification, version 2 |
-| [`decisions/`](decisions) | Decisions, 0001 to 0010 |
+| [`decisions/`](decisions) | Decisions, 0001 to 0011 |
 | [`measurements/`](measurements) | Measurements, with date and conditions |

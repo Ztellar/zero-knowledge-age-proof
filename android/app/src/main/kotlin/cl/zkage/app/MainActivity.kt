@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
@@ -42,6 +43,7 @@ import cl.zkage.app.ui.FaceScreen
 import cl.zkage.app.ui.FaceTimeoutScreen
 import cl.zkage.app.ui.GeneratingScreen
 import cl.zkage.app.ui.IntroScreen
+import cl.zkage.app.ui.LockScreen
 import cl.zkage.app.ui.ManualScreen
 import cl.zkage.app.ui.Mark
 import cl.zkage.app.ui.MessageScreen
@@ -100,6 +102,11 @@ class MainActivity : ComponentActivity() {
         val photoValid: Boolean get() = photo?.isSuccess == true && report.dg2HashValid == true
     }
 
+    private companion object {
+        /** For the whole process: turning the phone or reopening the app within the grace does not lock. */
+        val lock = AppLock()
+    }
+
     private sealed interface Screen {
         data object Home : Screen
         data object Scan : Screen
@@ -125,6 +132,70 @@ class MainActivity : ComponentActivity() {
 
     /** Once asked in this run, the "Avisarme" card does not come back. */
     private var notificationsAsked by mutableStateOf(false)
+
+    // ——— The fingerprint lock (decision 0011) ———
+
+    private var locked by mutableStateOf(lock.locked)
+    private var lockError by mutableStateOf<String?>(null)
+    private var noLockScreen by mutableStateOf(false)
+
+    /** Set when the lock closes, so the prompt shows by itself once, at the next resume. */
+    private var promptOnResume = true
+    private var prompting = false
+
+    override fun onStart() {
+        super.onStart()
+        lock.returned(SystemClock.elapsedRealtime())
+        // Also back from the security settings, with a lock screen that may now exist.
+        if (lock.locked && (!locked || noLockScreen)) promptOnResume = true
+        locked = lock.locked
+    }
+
+    override fun onStop() {
+        super.onStop()
+        lock.left(SystemClock.elapsedRealtime())
+    }
+
+    private fun unlock() {
+        if (prompting) return
+        lockError = null
+        when (Biometric.availability(this)) {
+            Biometric.Availability.Ready -> {
+                noLockScreen = false
+                prompting = true
+                Biometric.prompt(
+                    this,
+                    onSuccess = {
+                        prompting = false
+                        lock.unlocked()
+                        locked = false
+                        // What onResume skipped while locked.
+                        resumeScreen()
+                    },
+                    onError = {
+                        prompting = false
+                        lockError = it
+                    },
+                )
+            }
+            Biometric.Availability.NoLockScreen -> noLockScreen = true
+            // The phone cannot authenticate at all (no biometric API that answers): the
+            // lock cannot be enforced, so it does not keep the person out of their proof.
+            Biometric.Availability.Unsupported -> {
+                lock.unlocked()
+                locked = false
+            }
+        }
+    }
+
+    private fun securitySettings() {
+        val intent = if (Build.VERSION.SDK_INT >= 30) {
+            Intent(Settings.ACTION_BIOMETRIC_ENROLL)
+        } else {
+            Intent(Settings.ACTION_SECURITY_SETTINGS)
+        }
+        runCatching { startActivity(intent) }.onFailure { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Status bar icons follow the theme: dark on the white screens, light on the dark ones.
@@ -178,6 +249,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (locked) {
+            if (promptOnResume) {
+                promptOnResume = false
+                unlock()
+            }
+            return
+        }
+        resumeScreen()
+    }
+
+    private fun resumeScreen() {
         when (screen) {
             Screen.Waiting -> listen()
             // Back from the NFC settings: go on if it is on now.
@@ -301,6 +383,10 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun App() {
+        if (locked) {
+            LockScreen(noLockScreen, lockError, ::unlock, ::securitySettings)
+            return
+        }
         val job by ProofJob.state.collectAsState()
         BackHandler(enabled = job !is ProofJob.State.Running && screen != Screen.Home && screen != Screen.Reading) {
             screen = when (val s = screen) {

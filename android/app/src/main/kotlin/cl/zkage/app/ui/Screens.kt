@@ -324,6 +324,27 @@ fun ReadFailedScreen(detail: String, onRetry: () -> Unit, onEdit: () -> Unit) {
     }
 }
 
+/** Before anything else, the fingerprint (decision 0011). */
+@Composable
+fun LockScreen(noLockScreen: Boolean, error: String?, onUnlock: () -> Unit, onSettings: () -> Unit) {
+    if (noLockScreen) {
+        Page(actions = { PrimaryButton("Abrir ajustes de seguridad", onSettings); SecondaryButton("Ya lo hice", onUnlock) }) {
+            Badge(Glyph.Lock, Tone.Info, modifier = Modifier.padding(top = 40.dp))
+            Title("Protege tu teléfono primero", Modifier.padding(top = 16.dp, bottom = 8.dp))
+            Body("Tu prueba de edad sólo se abre con tu huella o el bloqueo de pantalla, y este teléfono no tiene ninguno.")
+            SectionTitle("Cómo configurarlo")
+            Bullets("Toca Abrir ajustes de seguridad.", "Agrega un PIN, patrón o contraseña, y tu huella.", "Vuelve a esta app.", numbered = true)
+        }
+        return
+    }
+    Page(actions = { PrimaryButton("Desbloquear", onUnlock) }) {
+        Badge(Glyph.Lock, Tone.Info, modifier = Modifier.padding(top = 40.dp))
+        Title("Desbloquea la app", Modifier.padding(top = 16.dp, bottom = 8.dp))
+        Body("Usa tu huella para entrar. Así nadie más puede mostrar tu prueba de edad con tu teléfono.")
+        if (error != null) Body(error, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
 @Composable
 fun NfcOffScreen(onSettings: () -> Unit, onBack: () -> Unit) {
     Page(top = { BackButton(onBack) }, actions = { PrimaryButton("Abrir ajustes de NFC", onSettings); SecondaryButton("Volver", onBack) }) {
