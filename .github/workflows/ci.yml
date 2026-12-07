@@ -52,7 +52,7 @@ jobs:
         with:
           name: age-verifier-wasm
           path: prover/target/wasm
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 11.1.1
       - uses: actions/setup-node@v4
