@@ -40,24 +40,31 @@ object NativeProver {
         System.loadLibrary("age_prover")
     }
 
+    /** Chip files needed to build a proof; [dg15] and [aaSignature] are empty without Active Authentication. */
+    class CardData(
+        val cscaSpki: ByteArray,
+        val sod: ByteArray,
+        val dg1: ByteArray,
+        val dg15: ByteArray,
+        val aaSignature: ByteArray,
+    )
+
     /**
      * Blocking and heavy (minutes and gigabytes, see [SegmentSize]): call off the main thread.
-     * [dg15] and [aaSignature] are both empty to prove without Active Authentication. Throws
-     * [IllegalArgumentException] named after the failed check when the chip data does not
+     * Throws [IllegalArgumentException] named after the failed check when the chip data does not
      * support the claim.
      */
     fun prove(
-        cscaSpki: ByteArray,
-        sod: ByteArray,
-        dg1: ByteArray,
+        card: CardData,
         today: LocalDate,
         minAge: Int,
         deviceKeySha256: ByteArray,
-        dg15: ByteArray,
-        aaSignature: ByteArray,
         segmentPo2: Int,
     ): Proof = Proof.parse(
-        prove(cscaSpki, sod, dg1, today.year, today.monthValue, today.dayOfMonth, minAge, deviceKeySha256, dg15, aaSignature, segmentPo2),
+        prove(
+            card.cscaSpki, card.sod, card.dg1, today.year, today.monthValue, today.dayOfMonth,
+            minAge, deviceKeySha256, card.dg15, card.aaSignature, segmentPo2,
+        ),
     )
 
     @JvmStatic

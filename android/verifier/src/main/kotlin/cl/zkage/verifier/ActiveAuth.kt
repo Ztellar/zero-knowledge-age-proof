@@ -35,8 +35,10 @@ object ActiveAuth {
         val curve: String? = null,
     ) {
         /** A valid answer the zkVM program can check too: it supports P-256 with SHA-256 only. */
-        val provable: Boolean get() = valid && algorithm == "EC" && curve in P256_NAMES && digest == "SHA-256"
+        val provable: Boolean get() = valid && algorithm == "EC" && curve in P256_NAMES && digest == SHA_256
     }
+
+    private const val SHA_256 = "SHA-256"
 
     /** Bouncy Castle's names for P-256: by OID, or by matching explicit parameters. */
     private val P256_NAMES = setOf("prime256v1", "secp256r1", "P-256")
@@ -128,13 +130,13 @@ object ActiveAuth {
     }
 
     /** ISO/IEC 10118-3 hash identifiers in an explicit trailer `id 0xCC`. */
-    private val trailers = mapOf(0x33 to "SHA-1", 0x38 to "SHA-224", 0x34 to "SHA-256", 0x36 to "SHA-384", 0x35 to "SHA-512")
+    private val trailers = mapOf(0x33 to "SHA-1", 0x38 to "SHA-224", 0x34 to SHA_256, 0x36 to "SHA-384", 0x35 to "SHA-512")
 
     /** BSI TR-03111 ecdsa-plain-signatures OIDs, as DG14 names them. */
     private val ecDigests = mapOf(
         "0.4.0.127.0.7.1.1.4.1.1" to "SHA-1",
         "0.4.0.127.0.7.1.1.4.1.2" to "SHA-224",
-        "0.4.0.127.0.7.1.1.4.1.3" to "SHA-256",
+        "0.4.0.127.0.7.1.1.4.1.3" to SHA_256,
         "0.4.0.127.0.7.1.1.4.1.4" to "SHA-384",
         "0.4.0.127.0.7.1.1.4.1.5" to "SHA-512",
     )

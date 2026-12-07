@@ -308,13 +308,17 @@ private fun CardOnPhone(modifier: Modifier) {
     }
 }
 
+private const val RETRY_LABEL = "Intentar de nuevo"
+private const val WHAT_TO_DO = "Qué puedes hacer"
+private const val BACK_HOME = "Volver al inicio"
+
 @Composable
 fun ReadFailedScreen(detail: String, onRetry: () -> Unit, onEdit: () -> Unit) {
-    Page(actions = { PrimaryButton("Intentar de nuevo", onRetry); SecondaryButton("Corregir los datos", onEdit) }) {
+    Page(actions = { PrimaryButton(RETRY_LABEL, onRetry); SecondaryButton("Corregir los datos", onEdit) }) {
         Badge(Glyph.Alert, Tone.Error, modifier = Modifier.padding(top = 40.dp))
         Title("No se pudo leer el chip", Modifier.padding(top = 16.dp, bottom = 8.dp))
         Body("Pasa si la cédula se movió durante la lectura o si algún dato no coincide con la cédula.")
-        SectionTitle("Qué puedes hacer")
+        SectionTitle(WHAT_TO_DO)
         Bullets("Vuelve a apoyarla y no la muevas hasta que termine.", "Revisa el número de documento y las fechas.")
         Disclosure { Detail(detail) }
     }
@@ -357,7 +361,7 @@ fun CardOkScreen(chipOriginal: Boolean, details: List<String>, onFace: () -> Uni
 @Composable
 fun BlockedScreen(blocker: Blocker, details: List<String>, onReadAgain: () -> Unit, onOtherCard: () -> Unit, onHome: () -> Unit) {
     when (blocker) {
-        is Blocker.Minor -> Page(actions = { PrimaryButton("Volver al inicio", onHome) }) {
+        is Blocker.Minor -> Page(actions = { PrimaryButton(BACK_HOME, onHome) }) {
             Badge(Glyph.Calendar, Tone.Info, modifier = Modifier.padding(top = 40.dp))
             Title("Todavía no puedes generar la prueba", Modifier.padding(top = 16.dp, bottom = 8.dp))
             Body("Tu cédula es auténtica, pero indica que aún no cumples 18 años.")
@@ -367,20 +371,20 @@ fun BlockedScreen(blocker: Blocker, details: List<String>, onReadAgain: () -> Un
             }
             Body("No guardamos nada de tu cédula. Ese día, vuelve a leerla aquí.", modifier = Modifier.padding(top = 16.dp))
         }
-        is Blocker.Expired -> Page(actions = { PrimaryButton("Leer otra cédula", onOtherCard); SecondaryButton("Volver al inicio", onHome) }) {
+        is Blocker.Expired -> Page(actions = { PrimaryButton("Leer otra cédula", onOtherCard); SecondaryButton(BACK_HOME, onHome) }) {
             Badge(Glyph.CalendarOff, Tone.Info, modifier = Modifier.padding(top = 40.dp))
             Title("Tu cédula está vencida", Modifier.padding(top = 16.dp, bottom = 8.dp))
             Body("Venció el ${blocker.on.spoken()}. La prueba sólo se puede generar con una cédula vigente.")
-            SectionTitle("Qué puedes hacer")
+            SectionTitle(WHAT_TO_DO)
             Bullets("Si ya tienes una cédula nueva, léela.", "Si no, renuévala en el Registro Civil y vuelve a esta app.")
         }
-        Blocker.Unsupported -> Page(actions = { PrimaryButton("Volver al inicio", onHome) }) {
+        Blocker.Unsupported -> Page(actions = { PrimaryButton(BACK_HOME, onHome) }) {
             Badge(Glyph.Alert, Tone.Info, modifier = Modifier.padding(top = 40.dp))
             Title("Este tipo de cédula todavía no es compatible", Modifier.padding(top = 16.dp, bottom = 8.dp))
             Body("Tu cédula es auténtica, pero su chip firma con un método que la prueba todavía no puede revisar.")
             Disclosure { details.forEach { Detail(it) } }
         }
-        else -> Page(actions = { PrimaryButton("Leer de nuevo", onReadAgain); SecondaryButton("Volver al inicio", onHome) }) {
+        else -> Page(actions = { PrimaryButton("Leer de nuevo", onReadAgain); SecondaryButton(BACK_HOME, onHome) }) {
             Badge(Glyph.Alert, Tone.Error, modifier = Modifier.padding(top = 40.dp))
             Title("No pudimos confirmar que la cédula sea auténtica", Modifier.padding(top = 16.dp, bottom = 8.dp))
             Body(
@@ -391,7 +395,7 @@ fun BlockedScreen(blocker: Blocker, details: List<String>, onReadAgain: () -> Un
                     else -> "No se pudo leer la foto del chip."
                 },
             )
-            SectionTitle("Qué puedes hacer")
+            SectionTitle(WHAT_TO_DO)
             Bullets("Vuelve a leerla y no muevas la cédula hasta que termine.", "Si vuelve a pasar, el chip puede estar dañado. En el Registro Civil pueden revisarla.", numbered = true)
             Disclosure { details.forEach { Detail(it) } }
         }
@@ -521,7 +525,7 @@ private fun FaceGuide(progress: FaceProgress?, modifier: Modifier) {
 @Composable
 fun FaceTimeoutScreen(onRetry: () -> Unit, onHome: () -> Unit) {
     val c = App.colors
-    Page(top = { StepHeader(2) }, actions = { PrimaryButton("Intentar de nuevo", onRetry); SecondaryButton("Volver al inicio", onHome) }) {
+    Page(top = { StepHeader(2) }, actions = { PrimaryButton(RETRY_LABEL, onRetry); SecondaryButton(BACK_HOME, onHome) }) {
         Badge(Glyph.Face, Tone.Info, modifier = Modifier.padding(top = 20.dp))
         Title("Tu cara no coincidió con la foto del chip", Modifier.padding(top = 16.dp, bottom = 8.dp))
         Body("Suele pasar por la luz o porque la foto de la cédula es antigua. Inténtalo otra vez así:")
@@ -590,14 +594,14 @@ fun ProveFailedScreen(message: String, detail: String, canRetry: Boolean, hadPro
     Page(
         top = { StepHeader(3) },
         actions = {
-            if (canRetry) PrimaryButton("Intentar de nuevo", onRetry)
-            SecondaryButton("Volver al inicio", onHome)
+            if (canRetry) PrimaryButton(RETRY_LABEL, onRetry)
+            SecondaryButton(BACK_HOME, onHome)
         },
     ) {
         Badge(Glyph.Alert, Tone.Error, modifier = Modifier.padding(top = 20.dp))
         Title("No se pudo generar la prueba", Modifier.padding(top = 16.dp, bottom = 8.dp))
         Body(message)
-        SectionTitle("Qué puedes hacer")
+        SectionTitle(WHAT_TO_DO)
         if (canRetry) {
             Bullets("Cierra las apps que no estés usando.", "Toca Intentar de nuevo. No tienes que volver a leer la cédula.", numbered = true)
         } else {
@@ -700,7 +704,7 @@ fun AcceptedScreen(origin: String, onDone: () -> Unit) {
 @Composable
 fun NotAcceptedScreen(title: String, message: String, detail: String?, onRetry: (() -> Unit)?, onDone: () -> Unit) {
     Page(actions = {
-        if (onRetry != null) PrimaryButton("Intentar de nuevo", onRetry)
+        if (onRetry != null) PrimaryButton(RETRY_LABEL, onRetry)
         SecondaryButton("Volver", onDone)
     }) {
         Badge(Glyph.Alert, Tone.Error, modifier = Modifier.padding(top = 40.dp))

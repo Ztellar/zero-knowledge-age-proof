@@ -123,17 +123,26 @@ def lds_security_object(groups: dict[int, bytes]) -> bytes:
 
 # --- OpenSSL -----------------------------------------------------------------
 
+KEY_BITS_OPT = {
+    2048: "rsa_keygen_bits:2048",
+    3072: "rsa_keygen_bits:3072",
+    4096: "rsa_keygen_bits:4096",
+}
+
+
 def openssl(*args: str) -> None:
     subprocess.run(["openssl", *args], check=True, capture_output=True)
 
 
 def make_chain(csca_bits: int, dsc_bits: int) -> Path:
     """Returns the DSC private key. Keys are cached per size, so reruns stay stable."""
+    csca_opt = KEY_BITS_OPT[csca_bits]
+    dsc_opt = KEY_BITS_OPT[dsc_bits]
     csca_key, dsc_key = KEYS / f"csca-{csca_bits}.key", KEYS / f"dsc-{dsc_bits}.key"
     if not csca_key.exists():
-        openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", f"rsa_keygen_bits:{csca_bits}", "-out", str(csca_key))
+        openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", csca_opt, "-out", str(csca_key))
     if not dsc_key.exists():
-        openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", f"rsa_keygen_bits:{dsc_bits}", "-out", str(dsc_key))
+        openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", dsc_opt, "-out", str(dsc_key))
 
     csca_pem, dsc_csr, dsc_pem = KEYS / "csca.pem", KEYS / "dsc.csr", KEYS / "dsc.pem"
     openssl("req", "-x509", "-new", "-key", str(csca_key), "-sha256", "-days", "3650",
@@ -177,8 +186,8 @@ def make_sod(lds: bytes, dsc_key: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--csca-bits", type=int, default=3072)
-    parser.add_argument("--dsc-bits", type=int, default=2048)
+    parser.add_argument("--csca-bits", type=int, choices=tuple(KEY_BITS_OPT), default=3072)
+    parser.add_argument("--dsc-bits", type=int, choices=tuple(KEY_BITS_OPT), default=2048)
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     KEYS.mkdir(exist_ok=True)

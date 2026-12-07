@@ -67,7 +67,10 @@ class MrzScanner(private val context: Context) {
         recognizer.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
             .addOnSuccessListener { text ->
                 val key = Td1.parse(text.text)
-                if (key != null && key == last) _found.value = key
+                if (key != null && key == last) {
+                    camera?.unbindAll()
+                    _found.value = key
+                }
                 last = key
             }
             .addOnCompleteListener { proxy.close() }

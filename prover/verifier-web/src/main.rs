@@ -66,7 +66,8 @@ async fn main() {
     let mut csca_labels: Vec<(String, [u8; 32])> =
         CHILE_CSCAS.iter().map(|(label, hash)| (label.to_string(), *hash)).collect();
     if args.iter().any(|a| a == "--trust-mock") {
-        let mock = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/out/csca_spki.der"))
+        let mock = tokio::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/out/csca_spki.der"))
+            .await
             .expect("mock CSCA not found; run fixtures/gen.py");
         csca_labels.push(("cédula de prueba (mock)".into(), Sha256::digest(mock).into()));
     }
@@ -75,7 +76,7 @@ async fn main() {
     let cert = rcgen::generate_simple_self_signed(vec![host.to_string()]).expect("self-signed certificate");
     let cert_der = cert.cert.der().to_vec();
     if let Some(path) = flag("--cert-out") {
-        std::fs::write(path, cert.cert.pem()).expect("--cert-out");
+        tokio::fs::write(path, cert.cert.pem()).await.expect("--cert-out");
     }
     let tls = RustlsConfig::from_der(vec![cert_der.clone()], cert.signing_key.serialize_der())
         .await

@@ -4,7 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import cl.zkage.verifier.Presentation
 import java.io.File
-import java.net.URL
+import java.net.URI
 import java.security.MessageDigest
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
@@ -69,10 +69,10 @@ object Presenter {
     }
 
     private fun post(request: Presentation.Request, body: ByteArray): Pair<Int, String> {
-        val connection = URL(request.url).openConnection() as HttpsURLConnection
+        val connection = URI(request.url).toURL().openConnection() as HttpsURLConnection
         // Without a pin, the platform's CAs and host name check, as in a browser.
         request.certSha256?.let { pin ->
-            connection.sslSocketFactory = SSLContext.getInstance("TLS").apply {
+            connection.sslSocketFactory = SSLContext.getInstance("TLSv1.3").apply {
                 init(null, arrayOf(PinnedCertificate(pin)), null)
             }.socketFactory
         }

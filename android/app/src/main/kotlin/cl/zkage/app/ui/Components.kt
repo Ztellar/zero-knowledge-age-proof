@@ -64,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+private const val CIRCLE_PATH = "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0"
+
 /** Stroke icons drawn from 24×24 path data, like the redesign canvas's inline SVGs. */
 enum class Glyph(vararg val paths: String) {
     Check("M5 12.5l4.5 4.5L19 7.5"),
@@ -71,7 +73,7 @@ enum class Glyph(vararg val paths: String) {
     Back("M15 18l-6-6 6-6"),
     Chevron("M9 6l6 6-6 6"),
     Shield("M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z", "M9 12l2 2 4-4"),
-    Alert("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0", "M12 7v6", "M12 17h.01"),
+    Alert(CIRCLE_PATH, "M12 7v6", "M12 17h.01"),
     Calendar("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M3 10h18M8 3v4M16 3v4"),
     CalendarOff("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4"),
     Bell("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"),
@@ -81,10 +83,10 @@ enum class Glyph(vararg val paths: String) {
         "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
         "M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3",
     ),
-    Globe("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0", "M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"),
+    Globe(CIRCLE_PATH, "M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"),
     Lock("M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z", "M8 11V7a4 4 0 0 1 8 0v4"),
-    Face("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0", "M9 10h.01M15 10h.01M9 15.5c1.8-1 4.2-1 6 0"),
-    Help("M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0", "M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5", "M12 17h.01"),
+    Face(CIRCLE_PATH, "M9 10h.01M15 10h.01M9 15.5c1.8-1 4.2-1 6 0"),
+    Help(CIRCLE_PATH, "M9.5 9.5a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5", "M12 17h.01"),
     Sun("M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0", "M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"),
     Glasses("M10.5 14a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M20.5 14a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0", "M10.5 14h3M3 10l2-4M21 10l-2-4"),
     Oval("M19 12a7 9 0 1 1-14 0a7 9 0 1 1 14 0"),

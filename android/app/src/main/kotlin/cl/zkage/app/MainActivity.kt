@@ -3,10 +3,13 @@ package cl.zkage.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraManager
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
@@ -203,7 +206,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         screen = Screen.Waiting
-        listen()
     }
 
     private fun listen() {
@@ -240,12 +242,14 @@ class MainActivity : ComponentActivity() {
         val dates = runCatching { Mrz.dates(Mrz.td1(read.chip.dg1), today) }.getOrNull()
             ?: return Screen.Blocked(Blocker.Altered, read)
         val blocker = Gate.check(
-            signaturesValid = read.report.sodSignatureValid && read.report.dg1HashValid,
-            issuerKnown = read.report.csca != null,
-            chip = read.chipCheck,
-            photoValid = read.photoValid,
-            birth = dates.birth,
-            expiry = dates.expiry,
+            Gate.Input(
+                signaturesValid = read.report.sodSignatureValid && read.report.dg1HashValid,
+                issuerKnown = read.report.csca != null,
+                chip = read.chipCheck,
+                photoValid = read.photoValid,
+                birth = dates.birth,
+                expiry = dates.expiry,
+            ),
             today = today,
         )
         return if (blocker == null) Screen.CardOk(read) else Screen.Blocked(blocker, read)
@@ -347,7 +351,7 @@ class MainActivity : ComponentActivity() {
             Screen.Scan -> Scan()
             is Screen.Manual -> ManualScreen(s.initial, s.note, ::start) { screen = Screen.Scan }
             Screen.NfcOff -> NfcOffScreen({ startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }) { screen = Screen.Manual(key) }
-            Screen.Waiting -> ChipScreen(reading = false) { screen = Screen.Manual(key) }
+            Screen.Waiting -> Waiting()
             Screen.Reading -> ChipScreen(reading = true) {}
             is Screen.ReadFailed -> ReadFailedScreen(s.detail, onRetry = { key?.let(::start) }, onEdit = { screen = Screen.Manual(key) })
             is Screen.CardOk -> CardOkScreen(s.read.chipCheck == ChipCheck.Ok, readDetails(s.read)) { screen = Screen.FaceNotice(s.read) }
@@ -373,6 +377,36 @@ class MainActivity : ComponentActivity() {
             }
             is Screen.Message -> MessageScreen(s.title, s.text, ::home)
         }
+    }
+
+    @Composable
+    private fun Waiting() {
+        DisposableEffect(Unit) {
+            listen()
+            val handler = Handler(Looper.getMainLooper())
+            val retry = Runnable { if (screen == Screen.Waiting) listen() }
+            val cameraManager = getSystemService(CameraManager::class.java)
+            val busy = mutableSetOf<String>()
+            val callback = object : CameraManager.AvailabilityCallback() {
+                override fun onCameraUnavailable(cameraId: String) {
+                    busy.add(cameraId)
+                }
+
+                override fun onCameraAvailable(cameraId: String) {
+                    if (busy.remove(cameraId)) {
+                        handler.removeCallbacks(retry)
+                        handler.postDelayed(retry, 150)
+                    }
+                }
+            }
+            cameraManager?.registerAvailabilityCallback(callback, handler)
+            onDispose {
+                cameraManager?.unregisterAvailabilityCallback(callback)
+                handler.removeCallbacks(retry)
+                if (screen != Screen.Reading) nfc?.disableReaderMode(this@MainActivity)
+            }
+        }
+        ChipScreen(reading = false) { screen = Screen.Manual(key) }
     }
 
     @Composable

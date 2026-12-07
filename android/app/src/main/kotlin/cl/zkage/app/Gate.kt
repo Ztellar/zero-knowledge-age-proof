@@ -34,27 +34,31 @@ sealed interface Blocker {
 }
 
 object Gate {
+    data class Input(
+        val signaturesValid: Boolean,
+        val issuerKnown: Boolean,
+        val chip: ChipCheck,
+        val photoValid: Boolean,
+        val birth: LocalDate,
+        val expiry: LocalDate,
+    )
+
     /**
      * The order is the order of trust: nothing about age or expiry means anything until the
      * signatures and the chip hold.
      */
     fun check(
-        signaturesValid: Boolean,
-        issuerKnown: Boolean,
-        chip: ChipCheck,
-        photoValid: Boolean,
-        birth: LocalDate,
-        expiry: LocalDate,
+        input: Input,
         today: LocalDate,
         minAge: Int = 18,
     ): Blocker? = when {
-        !signaturesValid -> Blocker.Altered
-        !issuerKnown -> Blocker.UnknownIssuer
-        chip == ChipCheck.NotProvable -> Blocker.Unsupported
-        chip != ChipCheck.Ok -> Blocker.NotOriginal
-        !photoValid -> Blocker.NoPhoto
-        !expiry.isAfter(today) -> Blocker.Expired(expiry)
-        !Mrz.isAtLeast(birth, today, minAge) -> Blocker.Minor(eligibleOn(birth, minAge))
+        !input.signaturesValid -> Blocker.Altered
+        !input.issuerKnown -> Blocker.UnknownIssuer
+        input.chip == ChipCheck.NotProvable -> Blocker.Unsupported
+        input.chip != ChipCheck.Ok -> Blocker.NotOriginal
+        !input.photoValid -> Blocker.NoPhoto
+        !input.expiry.isAfter(today) -> Blocker.Expired(input.expiry)
+        !Mrz.isAtLeast(input.birth, today, minAge) -> Blocker.Minor(eligibleOn(input.birth, minAge))
         else -> null
     }
 

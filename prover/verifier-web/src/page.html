@@ -35,7 +35,7 @@
     <p style="margin:12px 0 0"><a id="link" href="{{LINK}}">¿Estás en el teléfono? Abrir en la app</a></p>
   </div>
 </main>
-<script>
+<script type="module">
   const status = document.getElementById("status");
   const detail = document.getElementById("detail");
   // The reason codes of docs/protocol.md, section 5.
@@ -72,10 +72,12 @@
         detail.textContent = reasons[result.reason] ?? result.reason;
         return;
       }
-    } catch (e) {}
+    } catch {
+      // Ignore transient network errors and retry on the next poll interval.
+    }
     setTimeout(poll, 1000);
   }
-  poll();
+  await poll();
 </script>
 </body>
 </html>

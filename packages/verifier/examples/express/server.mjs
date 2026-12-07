@@ -16,6 +16,7 @@ const PORT = Number(process.env.PORT ?? 3000)
 const sessions = new Map()
 
 const app = express()
+app.disable('x-powered-by')
 
 // 1. The page: a fresh challenge and its QR code for every visit.
 app.get('/', (req, res) => {

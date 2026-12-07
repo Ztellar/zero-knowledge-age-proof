@@ -2,10 +2,11 @@
 // the protocol of docs/protocol.md, version 2.
 
 import { renderSVG } from 'uqr'
-import { CHILE_CSCAS, type Csca } from './csca.js'
-import { RESULT_LEN, initVerifier, runVerify } from './wasm.js'
+import { CHILE_CSCAS } from './csca.js'
+import { RESULT_LEN, runVerify } from './wasm.js'
 
-export { CHILE_CSCAS, type Csca, initVerifier }
+export { CHILE_CSCAS, type Csca } from './csca.js'
+export { initVerifier } from './wasm.js'
 
 /** The youngest age a verifier may ask for. */
 export const MIN_AGE = 18
@@ -236,5 +237,5 @@ function fromHex(hex: string, length: number, name: string): Uint8Array {
   if (typeof hex !== 'string' || !new RegExp(`^[0-9a-f]{${2 * length}}$`).test(hex)) {
     throw new TypeError(`${name} must be ${2 * length} lowercase hex characters`)
   }
-  return Uint8Array.from({ length }, (_, i) => parseInt(hex.slice(2 * i, 2 * i + 2), 16))
+  return Uint8Array.from({ length }, (_, i) => Number.parseInt(hex.slice(2 * i, 2 * i + 2), 16))
 }

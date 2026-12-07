@@ -110,8 +110,8 @@ object ProofJob {
             val key = input.key
             val segment = SegmentSize.forDevice(context)
             val proof = NativeProver.prove(
-                input.csca.spki(), input.sod, input.dg1, LocalDate.now(ZoneOffset.UTC), 18, key.spkiSha256,
-                input.dg15, input.aaSignature, segment.po2,
+                NativeProver.CardData(input.csca.spki(), input.sod, input.dg1, input.dg15, input.aaSignature),
+                LocalDate.now(ZoneOffset.UTC), 18, key.spkiSha256, segment.po2,
             )
             // No personal data in it: only the CSCA hash, the date and the threshold are public.
             File(context.filesDir, Presenter.PROOF_FILE).writeBytes(proof.raw)

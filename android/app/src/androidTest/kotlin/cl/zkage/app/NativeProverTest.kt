@@ -39,8 +39,8 @@ class NativeProverTest {
         val segment = SegmentSize.forDevice(InstrumentationRegistry.getInstrumentation().targetContext)
         val start = System.nanoTime()
         val proof = NativeProver.prove(
-            fixture("csca_spki.der"), fixture("sod.der"), fixture("dg1.bin"),
-            LocalDate.of(2026, 10, 22), 18, deviceKey, fixture("dg15.bin"), aaSignature, segment.po2,
+            NativeProver.CardData(fixture("csca_spki.der"), fixture("sod.der"), fixture("dg1.bin"), fixture("dg15.bin"), aaSignature),
+            LocalDate.of(2026, 10, 22), 18, deviceKey, segment.po2,
         )
         val seconds = (System.nanoTime() - start) / 1e9
         val peak = File("/proc/self/status").readLines().first { it.startsWith("VmHWM") }

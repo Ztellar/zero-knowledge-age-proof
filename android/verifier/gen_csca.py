@@ -10,10 +10,14 @@ import datetime
 import hashlib
 import json
 import sys
+from pathlib import Path
 
-path = sys.argv[1]
+base = Path.cwd().resolve()
+target = (base / sys.argv[1]).resolve()
+if not target.is_relative_to(base) or not target.is_file():
+    raise SystemExit(f"input file must be inside {base}: {sys.argv[1]}")
 rust = "--rust" in sys.argv[2:]
-raw = open(path, "rb").read()
+raw = target.read_bytes()
 certs = [c for c in json.loads(raw)["certificates"] if c["country"] == "CHL"]
 certs.sort(key=lambda c: c["validity"]["not_before"])
 

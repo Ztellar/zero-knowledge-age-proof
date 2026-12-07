@@ -17,7 +17,7 @@ class GateTest {
         photo: Boolean = true,
         birth: LocalDate = adult,
         expiry: LocalDate = valid,
-    ) = Gate.check(signatures, issuer, chip, photo, birth, expiry, today)
+    ) = Gate.check(Gate.Input(signatures, issuer, chip, photo, birth, expiry), today)
 
     @Test
     fun passesAValidAdultCard() = assertNull(check())
