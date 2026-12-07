@@ -16,4 +16,4 @@ age-verifier = { path = "../verifier" }
 getrandom = "0.4"
 
 [dev-dependencies]
-sha2 = "=0.10.9"
+sha2 = "=0.11.3"
