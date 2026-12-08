@@ -1,6 +1,6 @@
 # 0010 — An npm package so any service can verify the proof
 
-Date: 2026-10-30. Status: **accepted, implemented** (2026-12-06). Steps 1 to 6 done. The package is not published to npm yet. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
+Date: 2026-10-30. Status: **accepted, implemented** (2026-12-06). Steps 1 to 6 done. Published to npm as 0.1.0 on 2026-12-08. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
 changes the protocol of [0005](0005-web-verifier-with-qr.md).
 
 ## Context
@@ -141,8 +141,13 @@ their own verifier without reading the code.
    used `pin`; browser-style CA validation without `pin` has not yet been tried against a
    live public HTTPS host.
 
-Publishing to npm needs the user's account and is outside this decision: meanwhile the
-package can be installed from the repository.
+**Published on 2026-12-08.** Version 0.1.0 includes the 2026 CSCA
+([0012](0012-chile-csca-from-german-master-list.md)). The tag `verifier-v<version>` runs
+[`publish-verifier.yml`](../../.github/workflows/publish-verifier.yml), which tests, builds the
+WebAssembly and publishes with npm provenance. The first publish used a one-time token,
+because npm lets a package trust a workflow only once the package exists; npm held it for the
+owner to approve before releasing it. Since then the package trusts that workflow (trusted
+publishing) and accepts no tokens.
 
 ## Calls made while building, not by the user
 
@@ -171,7 +176,7 @@ package can be installed from the repository.
   useless on another site.
 - **Trusting the phone's CAs** is any browser's model: a misissued certificate for the shop's
   domain would let someone receive answers meant for it.
-- **The CSCAs ship inside the package.** When a new key appears, like the missing 2026 one
+- **The CSCAs ship inside the package.** When a new key appears, like the 2026 one
   ([details](../measurements/chile-key-sizes.md)), a new version has to be published. The
   package will allow adding CSCAs from outside, so as not to depend on that.
 - **If the proof's program changes**, its image ID changes and a new version of the package

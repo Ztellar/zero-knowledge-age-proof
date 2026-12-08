@@ -2,7 +2,7 @@
 
 [![Android: working](https://img.shields.io/badge/Android-working-1F7A4D?logo=android&logoColor=white)](#status)
 [![iOS: not available](https://img.shields.io/badge/iOS-not%20available-8C9BBA?logo=apple&logoColor=white)](#status)
-[![npm package: not published](https://img.shields.io/badge/npm%20package-not%20published-8C9BBA?logo=npm&logoColor=white)](#for-businesses-an-npm-package)
+[![npm package: zkage-verifier](https://img.shields.io/npm/v/zkage-verifier?logo=npm&logoColor=white&label=zkage-verifier)](https://www.npmjs.com/package/zkage-verifier)
 [![Proof: post-quantum STARK](https://img.shields.io/badge/proof-post--quantum%20STARK-1846C4)](docs/technical.md#what-is-post-quantum-and-what-is-not)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1846C4)](LICENSE)
 
@@ -75,7 +75,7 @@ signatures are RSA, and the state chooses them
 | Fingerprint to open the app | Implemented and tried on the S25 on 2026-12-07 ([decision 0011](docs/decisions/0011-fingerprint-to-open-the-app.md)) |
 | Web verifier | **Reference only.** Works on a local network, for demos |
 | iOS | **Not available.** There is no iPhone code |
-| npm package for businesses | **Built and tested with a phone, not published** ([below](#for-businesses-an-npm-package)) |
+| npm package for businesses | **Published** as [`zkage-verifier`](https://www.npmjs.com/package/zkage-verifier) 0.1.0 on 2026-12-08, with npm provenance. Tested end to end with a phone ([below](#for-businesses-an-npm-package)) |
 | Play Store | Not published |
 | Security audit | Not done |
 
@@ -86,7 +86,7 @@ is to make the post-quantum piece reusable by others
 
 ## For businesses: an npm package
 
-> **Not published to npm yet**
+> **Published to npm** as `zkage-verifier` 0.1.0 on 2026-12-08
 > ([decision 0010](docs/decisions/0010-verifier-package-npm.md)). Tested end to end with a
 > Galaxy S25 and a real ID card on 2026-12-06 (40.8 ms in Node 22 on Windows, over local HTTPS
 > with a pinned certificate). Normal CA-signed HTTPS without `pin` has not yet been tried

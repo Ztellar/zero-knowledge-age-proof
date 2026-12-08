@@ -75,8 +75,4 @@ jobs:
       - name: Publish to npm with provenance
         if: startsWith(github.ref, 'refs/tags/verifier-v') || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
         working-directory: packages/verifier
-        # Token only for the first publish: npm lets a package trust this workflow (OIDC)
-        # only once the package exists. Remove this env and the NPM_TOKEN secret after.
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: pnpm publish --provenance --access public --no-git-checks

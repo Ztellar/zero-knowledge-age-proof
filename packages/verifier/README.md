@@ -7,7 +7,7 @@ post-quantum zero-knowledge proof that its holder is over 18. This package check
 in your Node server: you learn that the person is at least the age you ask for, and nothing
 else. No name, ID number, date of birth or photo reaches you.
 
-> **Status (2026-12-06): not published to npm yet.** Implemented and tested end to end with a
+> **Status (2026-12-08): published to npm, version 0.1.0, with provenance.** Tested end to end with a
 > Galaxy S25 and a real Chilean ID card (40.8 ms in Node 22 on Windows, over local HTTPS with
 > `pin`; normal CA-signed HTTPS without `pin` has not yet been tried against a live domain;
 > [decision 0010](../../docs/decisions/0010-verifier-package-npm.md)).
@@ -24,9 +24,16 @@ verifier. Nothing is sent anywhere else.
 
 ## Install
 
-Requires Node 20 or later. While it is not on npm, build it from the repository (you need
-Rust and the `wasm32-unknown-unknown` target; `age-verifier` pins the guest image ID so the
-RISC Zero guest toolchain is not needed to build the verifier):
+Requires Node 20 or later.
+
+```sh
+npm install zkage-verifier
+```
+
+`npm audit signatures` checks that the package was built by this repository's GitHub
+workflow. To build it from the repository instead, you need Rust and the
+`wasm32-unknown-unknown` target (`age-verifier` pins the guest image ID, so the RISC Zero
+guest toolchain is not needed):
 
 ```sh
 cd packages/verifier
@@ -34,8 +41,6 @@ pnpm run build:wasm
 pnpm install --frozen-lockfile
 pnpm run build
 ```
-
-Then, from your project: `pnpm add /path/to/zero-knowledge-age-proof/packages/verifier` (or `npm install ...`).
 
 ## Use
 
