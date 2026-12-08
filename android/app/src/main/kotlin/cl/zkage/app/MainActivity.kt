@@ -202,7 +202,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         nfc = NfcAdapter.getDefaultAdapter(this)
+        // No taps through another app's window drawn on top of ours (tapjacking).
+        if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
         setContent { AppTheme { App() } }
+        window.decorView.filterTouchesWhenObscured = true
         onLink(intent)
     }
 
@@ -450,7 +453,11 @@ class MainActivity : ComponentActivity() {
             is Screen.FaceNotice -> FaceNoticeScreen({ matchFace(s.read) }) { screen = Screen.CardOk(s.read) }
             is Screen.Face -> Face(s)
             is Screen.FaceTimeout -> FaceTimeoutScreen({ screen = Screen.Face(s.read, s.photo) }, ::home)
-            is Screen.Confirm -> ConfirmScreen(s.request.origin, s.request.certSha256 != null, { present(s.request) }, ::home)
+            // Keyed by the request, so a link that replaces it (same origin, new challenge) also
+            // restarts the confirm delay.
+            is Screen.Confirm -> androidx.compose.runtime.key(s.request) {
+                ConfirmScreen(s.request.origin, s.request.certSha256 != null, { present(s.request) }, ::home)
+            }
             Screen.Presenting -> SendingScreen()
             is Screen.Presented -> when (val o = s.outcome) {
                 is Presenter.Outcome.Accepted -> AcceptedScreen(s.request.origin, ::home)

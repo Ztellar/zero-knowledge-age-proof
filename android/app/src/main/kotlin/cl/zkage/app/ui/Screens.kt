@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -663,10 +664,20 @@ fun ReadyScreen(provedOn: LocalDate?, details: List<String>, onShow: () -> Unit,
 
 // ——— Showing the proof ———
 
+/** How long "Mostrar prueba" stays disabled after the request appears, so a tap meant for the
+ *  page that opened the link cannot land on it (tapjacking). */
+private const val CONFIRM_DELAY_MS = 1_000L
+
 @Composable
 fun ConfirmScreen(origin: String, pinned: Boolean, onShow: () -> Unit, onCancel: () -> Unit) {
     val c = App.colors
-    Page(top = { BackButton(onCancel) }, actions = { PrimaryButton("Mostrar prueba", onShow); SecondaryButton("Cancelar", onCancel) }) {
+    // Keyed by the origin: a new link that swaps the site starts the delay again.
+    var ready by remember(origin) { mutableStateOf(false) }
+    LaunchedEffect(origin) {
+        kotlinx.coroutines.delay(CONFIRM_DELAY_MS)
+        ready = true
+    }
+    Page(top = { BackButton(onCancel) }, actions = { PrimaryButton("Mostrar prueba", onShow, enabled = ready); SecondaryButton("Cancelar", onCancel) }) {
         Title("¿Mostrar tu prueba a este sitio?", Modifier.padding(bottom = 16.dp))
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(2.dp, c.line, RoundedCornerShape(14.dp)).background(c.tint).padding(16.dp),

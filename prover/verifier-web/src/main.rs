@@ -32,7 +32,8 @@ use sha2::{Digest, Sha256};
 const SESSION_TTL: Duration = Duration::from_secs(5 * 60);
 /// A presentation is ~227 KB; anything much larger is not one.
 const MAX_BODY: usize = 1 << 20;
-/// Cap in-memory pending sessions so repeated `GET /` requests cannot exhaust memory.
+/// Cap in-memory sessions so repeated `GET /` requests cannot exhaust memory; past it the
+/// oldest is dropped.
 const MAX_SESSIONS: usize = 10_000;
 
 enum SessionState {
@@ -127,8 +128,12 @@ async fn page(State(state): State<Arc<AppState>>) -> Response {
     {
         let mut sessions = state.sessions.lock().unwrap();
         sessions.retain(|_, s| s.created.elapsed() < SESSION_TTL);
+        // When full, drop the oldest session instead of refusing new ones, so whoever floods
+        // `GET /` cannot lock every other visitor out (security scan F4).
         if sessions.len() >= MAX_SESSIONS {
-            return (StatusCode::SERVICE_UNAVAILABLE, "too many active sessions").into_response();
+            if let Some(oldest) = sessions.iter().min_by_key(|(_, s)| s.created).map(|(id, _)| id.clone()) {
+                sessions.remove(&oldest);
+            }
         }
         sessions.insert(id.clone(), Session { challenge, created: Instant::now(), state: SessionState::Pending });
     }

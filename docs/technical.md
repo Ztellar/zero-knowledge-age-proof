@@ -82,8 +82,13 @@ conditions are in [`docs/measurements/`](measurements).
   not know who ([decision 0004](decisions/0004-prove-once-present-many.md)).
 - **The proof shows the chip was present, not that its owner used it.** The app matches the
   face against the chip photo, but anyone who builds the code without that check makes
-  equally valid proofs. Also, the liveness check stops a photo, not a video or a mask
-  ([decision 0007](decisions/0007-face-match.md)).
+  equally valid proofs. Also, the liveness check does not stop a video or a mask, and a
+  photo tilted on a diagonal may pass it
+  ([decision 0007](decisions/0007-face-match.md), [0013](decisions/0013-security-scan-fixes.md)).
+- **The guest trusts the date the prover picks.** The verifiers reject a date that is not a
+  real calendar date, but within their 365 days a moved-back date still lets an expired card
+  prove, and can make a baby's card read as 100 years old. Closing that needs a new guest
+  ([decision 0013](decisions/0013-security-scan-fixes.md)).
 - **The fingerprint lock is only in the interface.** The app asks for the fingerprint (or the
   phone's PIN) to open, but the phone's key does not require it in the Keystore
   ([decision 0011](decisions/0011-fingerprint-to-open-the-app.md)).
@@ -222,5 +227,5 @@ Android's instrumented tests delete keys and uninstall the app. Run them only on
 | --- | --- |
 | [`plan.md`](plan.md) | Plan by stages and its status |
 | [`protocol.md`](protocol.md) | Presentation protocol specification, version 2 |
-| [`decisions/`](decisions) | Decisions, 0001 to 0012 |
+| [`decisions/`](decisions) | Decisions, 0001 to 0013 |
 | [`measurements/`](measurements) | Measurements, with date and conditions |

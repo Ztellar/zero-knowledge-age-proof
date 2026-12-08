@@ -2,6 +2,7 @@ package cl.zkage.app
 
 import android.nfc.Tag
 import android.nfc.tech.IsoDep
+import net.sf.scuba.smartcards.CardServiceException
 import net.sf.scuba.smartcards.IsoDepCardService
 import cl.zkage.verifier.ActiveAuth
 import org.jmrtd.BACKey
@@ -53,10 +54,16 @@ data class AccessKey(val documentNumber: String, val birth: String, val expiry: 
 
 object CardReader {
     /**
-     * Blocking: call off the main thread. Tries PACE first and falls back to BAC. If the chip
+     * Blocking: call off the main thread. Uses PACE when the chip offers it and BAC only when
+     * it has no EF.CardAccess: a chip that offers PACE never falls back, so someone disturbing
+     * the radio cannot force the weaker BAC, whose keys come from the MRZ alone. If the chip
      * has Active Authentication, it signs [aaChallenge] (8 bytes): the start of the device
      * key hash, so the proof can show the chip answered for this phone (decision 0006).
      */
+    /** Status words for "file not found" (6A82) and "referenced data not found" (6A88). */
+    private fun fileNotFound(e: Throwable): Boolean =
+        generateSequence(e) { it.cause }.any { it is CardServiceException && (it.sw == 0x6A82 || it.sw == 0x6A88) }
+
     fun read(tag: Tag, key: AccessKey, aaChallenge: ByteArray): ChipData {
         val isoDep = IsoDep.get(tag) ?: error("the tag is not ISO-DEP")
         isoDep.timeout = 10_000
@@ -73,13 +80,19 @@ object CardReader {
             service.open()
             val bacKey = BACKey(key.documentNumber, key.birth, key.expiry)
 
-            val pace = runCatching {
-                val access = CardAccessFile(service.getInputStream(PassportService.EF_CARD_ACCESS, PassportService.DEFAULT_MAX_BLOCKSIZE))
-                val info = access.securityInfos.filterIsInstance<PACEInfo>().first()
-                service.doPACE(bacKey, info.objectIdentifier, PACEInfo.toParameterSpec(info.parameterId), info.parameterId)
+            val paceInfo = try {
+                CardAccessFile(service.getInputStream(PassportService.EF_CARD_ACCESS, PassportService.DEFAULT_MAX_BLOCKSIZE))
+                    .securityInfos.filterIsInstance<PACEInfo>().firstOrNull()
+            } catch (e: Exception) {
+                // Only a chip that says the file does not exist is a BAC-only chip; any other
+                // error fails the read, and the person taps again.
+                if (fileNotFound(e)) null else throw e
             }
-            service.sendSelectApplet(pace.isSuccess)
-            if (pace.isFailure) service.doBAC(bacKey)
+            // A PACE failure is thrown, not answered with BAC (security scan F9).
+            paceInfo?.let { service.doPACE(bacKey, it.objectIdentifier, PACEInfo.toParameterSpec(it.parameterId), it.parameterId) }
+            val pace = paceInfo != null
+            service.sendSelectApplet(pace)
+            if (!pace) service.doBAC(bacKey)
 
             fun file(fid: Short) = service.getInputStream(fid, PassportService.DEFAULT_MAX_BLOCKSIZE).use { it.readBytes() }
             val dg1 = file(PassportService.EF_DG1)
@@ -98,7 +111,7 @@ object CardReader {
             }
             // Some chips leave the photo out; the face match is skipped then.
             val dg2 = runCatching { file(PassportService.EF_DG2) }.getOrNull()
-            return ChipData(dg1, sod, if (pace.isSuccess) "PACE" else "BAC", activeAuth, dg2)
+            return ChipData(dg1, sod, if (pace) "PACE" else "BAC", activeAuth, dg2)
         } finally {
             card.close()
         }
