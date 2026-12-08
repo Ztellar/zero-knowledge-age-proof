@@ -14,7 +14,7 @@
 //! can ask for more, never for less.
 
 use age_core::{Claim, Date};
-use age_verifier::{verify as verify_presentation, Policy, Presentation, Rejection, CHILE_CSCAS};
+use age_verifier::{is_valid_date, verify as verify_presentation, Policy, Presentation, Rejection, CHILE_CSCAS};
 
 /// The youngest age a verifier may ask for.
 pub const MIN_AGE: u8 = 18;
@@ -39,8 +39,8 @@ pub enum Status {
     Signature = 8,
     /// The body does not have the shape of `docs/protocol.md`, section 4.
     MalformedBody = 9,
-    /// The request does not have the shape of [`Request::parse`], or its policy asks for less
-    /// than [`MIN_AGE`] or more than [`MAX_PROOF_AGE_DAYS`].
+    /// The request does not have the shape of [`Request::parse`], its date is not a calendar
+    /// date, or its policy asks for less than [`MIN_AGE`] or more than [`MAX_PROOF_AGE_DAYS`].
     BadRequest = 10,
 }
 
@@ -225,7 +225,7 @@ pub fn check(request: &[u8]) -> Verdict {
     let Some(request) = Request::parse(request) else {
         return rejected(Status::BadRequest);
     };
-    if request.min_age < MIN_AGE || request.max_proof_age_days > MAX_PROOF_AGE_DAYS {
+    if request.min_age < MIN_AGE || request.max_proof_age_days > MAX_PROOF_AGE_DAYS || !is_valid_date(request.today) {
         return rejected(Status::BadRequest);
     }
     let Some(presentation) = Presentation::from_body(request.body) else {

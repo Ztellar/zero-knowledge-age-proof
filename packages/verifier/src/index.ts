@@ -127,9 +127,16 @@ export async function verifyAge(body: Uint8Array, options: VerifyOptions): Promi
   const now = options.now ?? new Date()
   if (body.length > MAX_BODY_BYTES) return { accepted: false, reason: 'malformed_body' }
 
-  const { status, result } = await runVerify(
-    encodeRequest(body, origin, challenge, now, minAge, maxDays, extra),
-  )
+  let verdict: { status: number; result: Uint8Array }
+  try {
+    verdict = await runVerify(encodeRequest(body, origin, challenge, now, minAge, maxDays, extra))
+  } catch (err) {
+    // A trap comes from the body (the verifier refuses nested receipts first, but keep the
+    // contract even so): it is an invalid proof, not a reason to throw.
+    if (err instanceof WebAssembly.RuntimeError) return { accepted: false, reason: 'proof' }
+    throw err
+  }
+  const { status, result } = verdict
   const name = STATUS[status]
   if (name === undefined || name === 'bad_request') {
     throw new Error(`verifier module answered status ${status}`)

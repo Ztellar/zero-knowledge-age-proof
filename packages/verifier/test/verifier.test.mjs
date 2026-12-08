@@ -119,10 +119,10 @@ test('the CSCA list matches the one in the WebAssembly module', () => {
 test('rejects URLs with fragments and handles crafted bincode length prefixes without poisoning WASM', async () => {
   assert.throws(() => newAgeRequest({ origin: 'https://shop.example', url: 'https://shop.example/proof#frag' }), TypeError)
 
-  // Body layout: u32 receiptLen | receipt (bincode variant 0 + huge Vec length) | u32 keyLen | key | u32 sigLen | sig
+  // Body layout: u32 receiptLen | receipt (bincode variant 1, Succinct, + huge length) | u32 keyLen | key | u32 sigLen | sig
   const receipt = new Uint8Array(12)
   const rView = new DataView(receipt.buffer)
-  rView.setUint32(0, 0, true)
+  rView.setUint32(0, 1, true)
   rView.setBigUint64(4, 0x7fffffffn, true)
   const crafted = new Uint8Array(4 + receipt.length + 4 + 32 + 4 + 64)
   const bView = new DataView(crafted.buffer)

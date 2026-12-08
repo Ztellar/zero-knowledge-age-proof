@@ -60,6 +60,9 @@ fn expected_results_of_the_protocol() {
     assert_eq!(status(&at(2027, 10, 22)), Status::Accepted);
     assert_eq!(status(&at(2027, 10, 23)), Status::ExpiredProof);
     assert_eq!(status(&at(2026, 10, 21)), Status::FutureProof);
+    // The verifier's own date must be a calendar date too.
+    assert_eq!(status(&at(2027, 13, 1)), Status::BadRequest);
+    assert_eq!(status(&at(2027, 2, 29)), Status::BadRequest);
     assert_eq!(status(&Request { min_age: 21, ..request(&body) }), Status::AgeTooLow);
     // Chile's CSCAs alone do not include the test ID card's.
     assert_eq!(status(&Request { extra_cscas: vec![], ..request(&body) }), Status::UntrustedCsca);

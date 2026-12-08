@@ -24,7 +24,9 @@ app.get('/', (req, res) => {
   if (sessions.size >= MAX_SESSIONS) {
     const now = new Date()
     for (const [id, s] of sessions) if (s.expiresAt < now) sessions.delete(id)
-    if (sessions.size >= MAX_SESSIONS) return res.status(503).send('too many active sessions')
+    // Still full: drop the oldest (a Map keeps insertion order), so a flood of visits cannot
+    // lock everyone else out.
+    if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value)
   }
   const id = crypto.randomUUID()
   const request = newAgeRequest({ origin: ORIGIN, url: `${ORIGIN}/age/proof?s=${id}` })

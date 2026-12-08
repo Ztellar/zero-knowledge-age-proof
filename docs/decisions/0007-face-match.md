@@ -151,8 +151,9 @@ Verified on 2026-10-29.
   look straight ahead again. The order is fixed since 2026-10-30: the user tried it on the
   S25 and the screen showed a sequence the app did not enforce. Turning to the wrong side
   does not count. Frontal frames require the full similarity (0.363); turned ones, 0.15. If
-  the face is lost for more than 10 frames, the turns restart. It stops a photo; it does not
-  stop a video or a mask. At the end, the screen shows "¡Bien!" ("Good!") with all four steps
+  the face is lost for more than 10 frames, the turns restart. It does not stop a video or a mask, and
+  since the 2026-12-08 security scan it is not claimed to stop a photo either: a print tilted
+  on a diagonal may pass the turns ([0013](0013-security-scan-fixes.md)). At the end, the screen shows "¡Bien!" ("Good!") with all four steps
   checked for 0.9 s, then "Comprobando que eres tú…" ("Checking it is you…") for 2 s before
   making the proof: it is only so the person sees the result, and adds no check.
 

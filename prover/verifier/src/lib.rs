@@ -3,10 +3,12 @@
 //!
 //! Checks, in order:
 //!
-//! 1. the receipt is a valid proof of the project's guest program (its image ID);
+//! 1. the receipt is a succinct STARK (the post-quantum kind the app makes) and a valid proof
+//!    of the project's guest program (its image ID);
 //! 2. the CSCA in the claim is one the verifier trusts (Chile's);
 //! 3. the claim's minimum age is at least the one the verifier asks for;
-//! 4. the claim's date is neither in the future nor older than the verifier accepts;
+//! 4. the claim's date is a real calendar date, neither in the future nor older than the
+//!    verifier accepts;
 //! 5. if the verifier asks for it, the chip answered Active Authentication (decision 0006);
 //! 6. the device public key hashes to the one in the claim;
 //! 7. the device key signed this verifier's origin and challenge.
@@ -36,6 +38,12 @@ pub const IMAGE_ID: [u8; 32] = [
 /// Maximum serialized receipt size accepted before deserialization (1 MiB).
 /// Prevents unbounded allocation DoS from crafted length prefixes in bincode v1.
 pub const MAX_RECEIPT_BYTES: u64 = 1 << 20;
+
+/// The bincode tag of `InnerReceipt::Succinct` in risc0-zkvm 3.0: the receipt's first four
+/// bytes. Checked before deserializing, so a nested `Composite` receipt cannot recurse deep
+/// enough to overflow the stack, and a Groth16 receipt (pairings, not post-quantum) is never
+/// accepted.
+const SUCCINCT_TAG: [u8; 4] = 1u32.to_le_bytes();
 
 /// Domain separation for the signed message, so a device signature cannot be reused for
 /// anything else.
@@ -93,7 +101,8 @@ pub struct Policy {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rejection {
-    /// The receipt does not decode or does not verify against the project's image ID.
+    /// The receipt is not a succinct STARK, does not decode, does not verify against the
+    /// project's image ID, or its claim's date is not a real calendar date.
     Proof,
     UntrustedCsca,
     AgeTooLow,
@@ -137,7 +146,8 @@ pub fn presentation_message(origin: &str, challenge: &[u8; 32]) -> Vec<u8> {
     message
 }
 
-/// Runs every check; on success returns the proven claim.
+/// Runs every check; on success returns the proven claim. `today` must be a real calendar
+/// date ([`is_valid_date`]); it panics otherwise.
 pub fn verify(
     presentation: &Presentation,
     origin: &str,
@@ -145,7 +155,8 @@ pub fn verify(
     today: Date,
     policy: &Policy,
 ) -> Result<Claim, Rejection> {
-    if presentation.receipt.len() as u64 > MAX_RECEIPT_BYTES {
+    assert!(is_valid_date(today), "the verifier's date is not a calendar date");
+    if presentation.receipt.len() as u64 > MAX_RECEIPT_BYTES || !presentation.receipt.starts_with(&SUCCINCT_TAG) {
         return Err(Rejection::Proof);
     }
     let receipt: Receipt = bincode::DefaultOptions::new()
@@ -153,6 +164,7 @@ pub fn verify(
         .with_limit(MAX_RECEIPT_BYTES)
         .deserialize(&presentation.receipt)
         .map_err(|_| Rejection::Proof)?;
+    receipt.inner.succinct().map_err(|_| Rejection::Proof)?;
     receipt.verify(Risc0Digest::from_bytes(IMAGE_ID)).map_err(|_| Rejection::Proof)?;
     let claim: Claim = receipt.journal.decode().map_err(|_| Rejection::Proof)?;
     check_claim(&claim, today, policy)?;
@@ -180,6 +192,12 @@ fn check_claim(claim: &Claim, today: Date, policy: &Policy) -> Result<(), Reject
     if claim.min_age < policy.min_age {
         return Err(Rejection::AgeTooLow);
     }
+    // The prover picks the claim's date and the guest compares dates field by field, so a
+    // month of 0 or 215 sorts differently there than in `days`. Only a real date means the
+    // same thing to both.
+    if !is_valid_date(claim.today) {
+        return Err(Rejection::Proof);
+    }
     let age = days(today) - days(claim.today);
     if age < 0 {
         return Err(Rejection::FutureProof);
@@ -191,6 +209,20 @@ fn check_claim(claim: &Claim, today: Date, policy: &Policy) -> Result<(), Reject
         return Err(Rejection::ChipNotAuthenticated);
     }
     Ok(())
+}
+
+/// Whether `date` exists in the Gregorian calendar: month 1 to 12, day 1 to that month's
+/// length.
+pub fn is_valid_date(date: Date) -> bool {
+    let leap = date.year % 4 == 0 && (date.year % 100 != 0 || date.year % 400 == 0);
+    let length = match date.month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=length).contains(&date.day)
 }
 
 /// Days since 1970-01-01 in the proleptic Gregorian calendar (Howard Hinnant's
@@ -249,12 +281,61 @@ mod tests {
         assert_eq!(check_claim(&claim, d(2026, 10, 26), &policy), Ok(()));
     }
 
+    #[test]
+    fn calendar_dates() {
+        assert!(is_valid_date(d(2026, 12, 31)));
+        assert!(is_valid_date(d(2024, 2, 29)));
+        assert!(is_valid_date(d(2000, 2, 29)));
+        assert!(!is_valid_date(d(1900, 2, 29)));
+        assert!(!is_valid_date(d(2026, 2, 29)));
+        assert!(!is_valid_date(d(2026, 4, 31)));
+        for (month, day) in [(0, 8), (13, 1), (215, 5), (12, 0), (12, 32), (1, 255)] {
+            assert!(!is_valid_date(d(2026, month, day)), "{month}-{day}");
+        }
+    }
+
+    /// Security scan F1: a month or day out of range lands "today" in `days` while the guest
+    /// orders it before every real date, which made minors pass. It must be rejected.
+    #[test]
+    fn rejects_claim_date_outside_the_calendar() {
+        let policy =
+            Policy { trusted_cscas: vec![[1; 32]], min_age: 18, max_proof_age_days: 365, require_chip_authentication: true };
+        let today = d(2026, 12, 8);
+        let claim = |date| Claim { csca_sha256: [1; 32], today: date, min_age: 18, device_key_sha256: [2; 32], chip_authenticated: true };
+        // Both count as 2026-12-08 in `days`.
+        assert_eq!(days(d(2009, 215, 5)), days(today));
+        assert_eq!(days(d(2027, 0, 8)), days(today));
+        assert_eq!(check_claim(&claim(d(2009, 215, 5)), today, &policy), Err(Rejection::Proof));
+        assert_eq!(check_claim(&claim(d(2027, 0, 8)), today, &policy), Err(Rejection::Proof));
+        assert_eq!(check_claim(&claim(d(2026, 12, 0)), today, &policy), Err(Rejection::Proof));
+        assert_eq!(check_claim(&claim(today), today, &policy), Ok(()));
+    }
+
+    /// Security scan F2 and F5: only a succinct receipt reaches bincode. A Composite receipt
+    /// nested thousands of levels deep would otherwise overflow the stack, and a Groth16 one
+    /// is not post-quantum.
+    #[test]
+    fn rejects_receipts_that_are_not_succinct() {
+        let policy = Policy { trusted_cscas: vec![[1; 32]], min_age: 18, max_proof_age_days: 365, require_chip_authentication: true };
+        let mut nested = Vec::new();
+        for _ in 0..40_000 {
+            // Composite { segments: [], assumption_receipts: [Composite { ... }] }
+            nested.extend_from_slice(&0u32.to_le_bytes());
+            nested.extend_from_slice(&0u64.to_le_bytes());
+            nested.extend_from_slice(&1u64.to_le_bytes());
+        }
+        for receipt in [nested, 2u32.to_le_bytes().to_vec(), 3u32.to_le_bytes().to_vec(), vec![]] {
+            let p = Presentation { receipt, device_key_spki: vec![0; 32], signature: vec![0; 64] };
+            assert_eq!(verify(&p, "https://verifier.example", &[0; 32], d(2026, 10, 22), &policy), Err(Rejection::Proof));
+        }
+    }
+
     /// A crafted bincode length prefix claiming gigabytes must fail cleanly under `MAX_RECEIPT_BYTES`.
     #[test]
     fn rejects_unbounded_bincode_allocation() {
         let mut crafted = Vec::new();
-        // Enum variant 0 (InnerReceipt::Composite) followed by a huge Vec<u8> length prefix.
-        crafted.extend_from_slice(&0u32.to_le_bytes());
+        // Enum variant 1 (InnerReceipt::Succinct) followed by a huge length prefix.
+        crafted.extend_from_slice(&1u32.to_le_bytes());
         crafted.extend_from_slice(&0x7fff_ffffu64.to_le_bytes());
         let p = Presentation { receipt: crafted, device_key_spki: vec![0; 32], signature: vec![0; 64] };
         let policy = Policy { trusted_cscas: vec![[1; 32]], min_age: 18, max_proof_age_days: 365, require_chip_authentication: true };
