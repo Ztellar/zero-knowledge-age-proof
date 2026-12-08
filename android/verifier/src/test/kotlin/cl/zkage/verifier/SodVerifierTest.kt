@@ -90,7 +90,7 @@ class SodVerifierTest {
     }
 
     @Test
-    fun chileHasFourCscaKeys() {
-        assertEquals(listOf(3072, 3072, 3072, 4096), ChileCsca.keys.map { it.modulus.bitLength() })
+    fun chileHasFiveCscaKeys() {
+        assertEquals(listOf(3072, 3072, 3072, 4096, 4096), ChileCsca.keys.map { it.modulus.bitLength() })
     }
 }

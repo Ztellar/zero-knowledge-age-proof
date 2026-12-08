@@ -42,7 +42,7 @@ unbroken chain 2013 → 2016 → 2021 → 2024 → 2026.
 | 2016, RSA 3072 | Yes | Yes, same modulus |
 | 2021, RSA 3072 | Yes | Yes, same modulus |
 | 2024, RSA 4096 | Yes | Yes, same modulus |
-| **2026, RSA 4096** (issued on 2026-05-05; signs documents from 2026-05-05 to 2031-05-05) | Yes | **No** |
+| **2026, RSA 4096** (issued on 2026-05-05; signs documents from 2026-05-05 to 2031-05-05) | Yes | **No** (added on 2026-12-07, [decision 0012](../decisions/0012-chile-csca-from-german-master-list.md)) |
 
 - The app's 4 keys are the official ones.
 - **The 2026 one is missing.** It is not in ZKPassport's registry either: its

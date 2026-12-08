@@ -1,97 +1,178 @@
-"""Generates ChileCsca.kt from ZKPassport's certificate registry.
+"""Generates Chile's CSCA list from the German CSCA Master List (BSI).
 
-    curl -sLo certificates.json https://raw.githubusercontent.com/zkpassport/zkpassport-packages/HEAD/packages/registry-explorer/public/assets/certificates/certificates.json
-    python3 -I gen_csca.py certificates.json > src/main/kotlin/cl/zkage/verifier/ChileCsca.kt
-    python3 -I gen_csca.py certificates.json --rust > ../../prover/verifier/src/chile_csca.rs
+    curl -sLo GermanMasterList.zip "https://bsi.bund.de/SharedDocs/Downloads/DE/BSI/ElekAusweise/CSCA/GermanMasterList.zip?__blob=publicationFile"
+    unzip GermanMasterList.zip
+    python3 -I gen_csca.py DE_ML_<date>.ml > src/main/kotlin/cl/zkage/verifier/ChileCsca.kt
+    python3 -I gen_csca.py DE_ML_<date>.ml --rust > ../../prover/verifier/src/chile_csca.rs
+    python3 -I gen_csca.py DE_ML_<date>.ml --ts > ../../packages/verifier/src/csca.ts
 
-The registry only carries public keys (modulus and exponent), not whole certificates.
+Needs the `cryptography` package. The master list's own CMS signature is not checked here:
+trust comes from the chain instead. Every Chilean key after the oldest must come with a link
+certificate signed by the key before it, so a new key is only accepted if a key the project
+already trusts signed it; otherwise the script stops. Compare the oldest key with the
+previous list by hand (decision 0012).
 """
-import datetime
 import hashlib
-import json
 import sys
+import warnings
 from pathlib import Path
+
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.utils import CryptographyDeprecationWarning
+
+# Other countries' certificates break RFC 5280 in ways cryptography only warns about.
+warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)
 
 base = Path.cwd().resolve()
 target = (base / sys.argv[1]).resolve()
 if not target.is_relative_to(base) or not target.is_file():
     raise SystemExit(f"input file must be inside {base}: {sys.argv[1]}")
-rust = "--rust" in sys.argv[2:]
+mode = (sys.argv[2:] or ["--kotlin"])[0]
 raw = target.read_bytes()
-certs = [c for c in json.loads(raw)["certificates"] if c["country"] == "CHL"]
-certs.sort(key=lambda c: c["validity"]["not_before"])
 
 
-def day(ts):
-    return datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date().isoformat()
+def tlv(data, i):
+    """Tag, start of the value and its end, for the DER element at i."""
+    tag, size = data[i], data[i + 1]
+    i += 2
+    if size & 0x80:
+        n = size & 0x7F
+        size = int.from_bytes(data[i:i + n], "big")
+        i += n
+    return tag, i, i + size
 
 
-def der(tag, body):
-    n = len(body)
-    if n < 0x80:
-        head = bytes([n])
-    else:
-        size = n.to_bytes((n.bit_length() + 7) // 8, "big")
-        head = bytes([0x80 | len(size)]) + size
-    return bytes([tag]) + head + body
+def children(data, start, end):
+    while start < end:
+        tag, value, stop = tlv(data, start)
+        yield tag, start, value, stop
+        start = stop
 
 
-def der_int(value):
-    body = value.to_bytes(max(1, (value.bit_length() + 7) // 8), "big")
-    if body[0] & 0x80:  # a leading 0x00 keeps it positive
-        body = b"\0" + body
-    return der(0x02, body)
+def master_list_certs(cms):
+    """The certificates of a CscaMasterList inside a CMS SignedData (ICAO Doc 9303-12)."""
+    _, value, end = tlv(cms, 0)  # ContentInfo
+    (_, _, _, _), (_, _, sd, sd_end) = list(children(cms, value, end))[:2]  # contentType, [0]
+    _, sd_value, sd_stop = tlv(cms, sd)  # SignedData
+    encap = list(children(cms, sd_value, sd_stop))[2]  # version, digestAlgorithms, encapContentInfo
+    _, explicit = list(children(cms, encap[2], encap[3]))[1][1:3]  # eContentType, [0]
+    _, octets, octets_end = tlv(cms, explicit)
+    _, ml, ml_end = tlv(cms, octets)  # CscaMasterList ::= SEQUENCE { version, certList }
+    cert_set = list(children(cms, ml, ml_end))[1]
+    for _, start, _, stop in children(cms, cert_set[2], cert_set[3]):
+        try:
+            yield x509.load_der_x509_certificate(cms[start:stop])
+        except ValueError:
+            pass  # a few other countries' certificates do not parse; Chile's do
 
 
-def spki(modulus, exponent):
-    """DER SubjectPublicKeyInfo of an RSA key: what the prover hashes into its claim."""
-    rsa_encryption = der(0x06, bytes.fromhex("2a864886f70d010101")) + der(0x05, b"")
-    key = der(0x30, der_int(modulus) + der_int(exponent))
-    return der(0x30, der(0x30, rsa_encryption) + der(0x03, b"\0" + key))
+def spki(cert):
+    return cert.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
 
 
-if rust:
+def signed_by(cert, issuer):
+    try:
+        cert.verify_directly_issued_by(issuer)
+        return True
+    except Exception:
+        return False
+
+
+def signs_until(cert):
+    try:
+        period = cert.extensions.get_extension_for_oid(x509.ObjectIdentifier("2.5.29.16")).value
+    except x509.ExtensionNotFound:
+        return None
+    return period.not_after.date().isoformat() if period.not_after else None
+
+
+chilean = [c for c in master_list_certs(raw) if c.subject.get_attributes_for_oid(x509.NameOID.COUNTRY_NAME)[0].value == "CL"]
+# Chile names every CSCA the same, so self-signed means "signed by its own key", not issuer == subject.
+roots = {}
+for c in chilean:
+    if signed_by(c, c):
+        roots.setdefault(spki(c), c)
+keys = sorted(roots.values(), key=lambda c: c.not_valid_before_utc)
+if not keys:
+    raise SystemExit("no Chilean CSCA in this master list")
+for older, newer in zip(keys, keys[1:]):
+    if not any(spki(c) == spki(newer) and signed_by(c, older) for c in chilean):
+        raise SystemExit(f"no link certificate from {older.not_valid_before_utc.date()} to {newer.not_valid_before_utc.date()}: not trusted")
+
+rows = []
+for c in keys:
+    key = c.public_key()
+    assert isinstance(key, rsa.RSAPublicKey)
+    numbers = key.public_numbers()
+    rows.append({
+        "label": f"CHL {c.not_valid_before_utc.year} RSA{key.key_size}",
+        "from": c.not_valid_before_utc.date().isoformat(),
+        "until": c.not_valid_after_utc.date().isoformat(),
+        "signs_until": signs_until(c),
+        "modulus": f"{numbers.n:x}",
+        "exponent": numbers.e,
+        "sha256": hashlib.sha256(spki(c)).hexdigest(),
+    })
+source = f"German CSCA Master List {target.name}, sha256 {hashlib.sha256(raw).hexdigest()}"
+
+if mode == "--rust":
     out = [
         "// Generated by android/verifier/gen_csca.py --rust. Do not edit by hand.",
-        f"// Source: ZKPassport registry certificates.json, sha256 {hashlib.sha256(raw).hexdigest()}",
+        f"// Source: {source}",
         "",
         "/// Chile's CSCAs, oldest first: label and SHA-256 of the DER SubjectPublicKeyInfo.",
         "pub const CHILE_CSCAS: &[(&str, [u8; 32])] = &[",
     ]
-    for c in certs:
-        pk = c["public_key"]
-        label = f"CHL {day(c['validity']['not_before'])[:4]} RSA{(len(pk['modulus']) - 2) * 4}"
-        digest = hashlib.sha256(spki(int(pk["modulus"], 16), pk["exponent"])).digest()
-        out.append(f'    ("{label}", [{", ".join(f"0x{b:02x}" for b in digest)}]),')
+    for r in rows:
+        digest = bytes.fromhex(r["sha256"])
+        out.append(f'    ("{r["label"]}", [{", ".join(f"0x{b:02x}" for b in digest)}]),')
     out += ["];", ""]
-    sys.stdout.write("\n".join(out))
-    sys.exit()
-
-out = [
-    "// Generated by gen_csca.py. Do not edit by hand.",
-    f"// Source: ZKPassport registry certificates.json, sha256 {hashlib.sha256(raw).hexdigest()}",
-    "package cl.zkage.verifier",
-    "",
-    "import java.math.BigInteger",
-    "",
-    "/** Chile's country signing CA public keys (RSA), oldest first. */",
-    "object ChileCsca {",
-    "    val keys: List<CscaKey> = listOf(",
-]
-for c in certs:
-    assert c["signature_algorithm"] == "RSA" and c["public_key"]["type"] == "RSA"
-    v = c["validity"]
-    usage = c.get("private_key_usage_period") or {}
-    label = f"CHL {day(v['not_before'])[:4]} RSA{(len(c['public_key']['modulus']) - 2) * 4}"
-    out += [
-        "        CscaKey(",
-        f'            label = "{label}",',
-        f'            validFrom = "{day(v["not_before"])}",',
-        f'            validUntil = "{day(v["not_after"])}",',
-        f'            signsUntil = {chr(34) + day(usage["not_after"]) + chr(34) if usage else "null"},',
-        f'            modulus = BigInteger("{c["public_key"]["modulus"][2:]}", 16),',
-        f'            exponent = BigInteger.valueOf({c["public_key"]["exponent"]}),',
-        "        ),",
+elif mode == "--ts":
+    out = [
+        "// Generated by android/verifier/gen_csca.py --ts. Do not edit by hand.",
+        f"// Source: {source}",
+        "// As in prover/verifier/src/chile_csca.rs, which the WebAssembly module trusts. Here only",
+        "// to name the CSCA in results; a test checks both lists match.",
+        "",
+        "/** A country signing CA: a readable label and the SHA-256 of its DER SubjectPublicKeyInfo. */",
+        "export interface Csca {",
+        "  label: string",
+        "  sha256: string",
+        "}",
+        "",
+        "/** Chile's CSCAs, oldest first. */",
+        "export const CHILE_CSCAS: readonly Csca[] = [",
     ]
-out += ["    )", "}", ""]
-sys.stdout.write("\n".join(out))
+    for r in rows:
+        out.append(f"  {{ label: '{r['label']}', sha256: '{r['sha256']}' }},")
+    out += ["]", ""]
+elif mode == "--kotlin":
+    out = [
+        "// Generated by gen_csca.py. Do not edit by hand.",
+        f"// Source: {source}",
+        "package cl.zkage.verifier",
+        "",
+        "import java.math.BigInteger",
+        "",
+        "/** Chile's country signing CA public keys (RSA), oldest first. */",
+        "object ChileCsca {",
+        "    val keys: List<CscaKey> = listOf(",
+    ]
+    for r in rows:
+        signs = f'"{r["signs_until"]}"' if r["signs_until"] else "null"
+        out += [
+            "        CscaKey(",
+            f'            label = "{r["label"]}",',
+            f'            validFrom = "{r["from"]}",',
+            f'            validUntil = "{r["until"]}",',
+            f"            signsUntil = {signs},",
+            f'            modulus = BigInteger("{r["modulus"]}", 16),',
+            f"            exponent = BigInteger.valueOf({r['exponent']}),",
+            "        ),",
+        ]
+    out += ["    )", "}", ""]
+else:
+    raise SystemExit(f"unknown mode {mode}: use --kotlin, --rust or --ts")
+sys.stdout.buffer.write("\n".join(out).encode())

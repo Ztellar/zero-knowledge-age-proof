@@ -112,7 +112,7 @@ test('the CSCA list matches the one in the WebAssembly module', () => {
     label,
     sha256: bytes.split(',').map((b) => Number(b.trim()).toString(16).padStart(2, '0')).join(''),
   }))
-  assert.equal(rows.length, 4)
+  assert.equal(rows.length, 5)
   assert.deepEqual(CHILE_CSCAS, rows)
 })
 

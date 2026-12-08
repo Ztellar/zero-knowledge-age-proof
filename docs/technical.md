@@ -95,11 +95,11 @@ conditions are in [`docs/measurements/`](measurements).
   may make the proof take much longer or not finish: it has not been measured.
 - **The debug APK is 200 MB** from a clean build. 104 MB are the prover and face match
   library, and 39 MB the face models.
-- **Only Chilean ID cards are accepted**, against Chile's 4 CSCAs in
+- **Only Chilean ID cards are accepted**, against Chile's 5 CSCAs (2013 to 2026) in
   [`ChileCsca.kt`](../android/verifier/src/main/kotlin/cl/zkage/verifier/ChileCsca.kt). The
-  keys come from ZKPassport's public registry and match the ICAO master list. **A fifth key,
-  from 2026, is missing**: a document signed with it is rejected as "unknown issuer"
-  ([details](measurements/chile-key-sizes.md)).
+  keys come from the German master list, each one signed by the one before it, and match the
+  ICAO master list ([decision 0012](decisions/0012-chile-csca-from-german-master-list.md)).
+  No document signed with the 2026 key has been tried.
 - What the original design asked for beyond this (one ID card per phone, yearly
   revalidation) is on hold ([decision 0001](decisions/0001-credential-without-personal-data.md),
   [decision 0002](decisions/0002-device-registry.md)).
@@ -222,5 +222,5 @@ Android's instrumented tests delete keys and uninstall the app. Run them only on
 | --- | --- |
 | [`plan.md`](plan.md) | Plan by stages and its status |
 | [`protocol.md`](protocol.md) | Presentation protocol specification, version 2 |
-| [`decisions/`](decisions) | Decisions, 0001 to 0011 |
+| [`decisions/`](decisions) | Decisions, 0001 to 0012 |
 | [`measurements/`](measurements) | Measurements, with date and conditions |
