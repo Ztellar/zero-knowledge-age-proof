@@ -7,7 +7,8 @@ post-quantum zero-knowledge proof that its holder is over 18. This package check
 in your Node server: you learn that the person is at least the age you ask for, and nothing
 else. No name, ID number, date of birth or photo reaches you.
 
-> **Status (2026-12-08): published to npm, version 0.1.0, with provenance.** Tested end to end with a
+> **Status (2026-12-08): published to npm, version 0.1.1, with provenance. Do not use 0.1.0:
+> it accepted proofs dated outside the calendar, which let minors pass.** Tested end to end with a
 > Galaxy S25 and a real Chilean ID card (40.8 ms in Node 22 on Windows, over local HTTPS with
 > `pin`; normal CA-signed HTTPS without `pin` has not yet been tried against a live domain;
 > [decision 0010](../../docs/decisions/0010-verifier-package-npm.md)).

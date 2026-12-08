@@ -75,7 +75,7 @@ signatures are RSA, and the state chooses them
 | Fingerprint to open the app | Implemented and tried on the S25 on 2026-12-07 ([decision 0011](docs/decisions/0011-fingerprint-to-open-the-app.md)) |
 | Web verifier | **Reference only.** Works on a local network, for demos |
 | iOS | **Not available.** There is no iPhone code |
-| npm package for businesses | **Published** as [`zkage-verifier`](https://www.npmjs.com/package/zkage-verifier) 0.1.0 on 2026-12-08, with npm provenance. Tested end to end with a phone ([below](#for-businesses-an-npm-package)) |
+| npm package for businesses | **Published** as [`zkage-verifier`](https://www.npmjs.com/package/zkage-verifier) 0.1.1 on 2026-12-08, with npm provenance. 0.1.0 accepted proofs dated outside the calendar: do not use it ([decision 0013](docs/decisions/0013-security-scan-fixes.md)). Tested end to end with a phone ([below](#for-businesses-an-npm-package)) |
 | Play Store | Not published |
 | Security audit | Not done |
 
@@ -86,7 +86,7 @@ is to make the post-quantum piece reusable by others
 
 ## For businesses: an npm package
 
-> **Published to npm** as `zkage-verifier` 0.1.0 on 2026-12-08
+> **Published to npm** as `zkage-verifier` 0.1.1 on 2026-12-08
 > ([decision 0010](docs/decisions/0010-verifier-package-npm.md)). Tested end to end with a
 > Galaxy S25 and a real ID card on 2026-12-06 (40.8 ms in Node 22 on Windows, over local HTTPS
 > with a pinned certificate). Normal CA-signed HTTPS without `pin` has not yet been tried

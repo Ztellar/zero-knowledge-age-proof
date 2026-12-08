@@ -1,6 +1,6 @@
 # 0010 — An npm package so any service can verify the proof
 
-Date: 2026-10-30. Status: **accepted, implemented** (2026-12-06). Steps 1 to 6 done. Published to npm as 0.1.0 on 2026-12-08. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
+Date: 2026-10-30. Status: **accepted, implemented** (2026-12-06). Steps 1 to 6 done. Published to npm as 0.1.0 and, with the security scan fixes ([0013](0013-security-scan-fixes.md)), 0.1.1 on 2026-12-08. Chooses option B of [0008](0008-real-use-and-whether-to-continue.md) and
 changes the protocol of [0005](0005-web-verifier-with-qr.md).
 
 ## Context
@@ -147,7 +147,9 @@ their own verifier without reading the code.
 WebAssembly and publishes with npm provenance. The first publish used a one-time token,
 because npm lets a package trust a workflow only once the package exists; npm held it for the
 owner to approve before releasing it. Since then the package trusts that workflow (trusted
-publishing) and accepts no tokens.
+publishing) and accepts no tokens. That trusted publisher needs "publish directly" among its
+allowed actions: with only staging allowed, 0.1.1 was refused with `403 OIDC permission
+denied`.
 
 ## Calls made while building, not by the user
 
