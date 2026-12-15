@@ -67,7 +67,8 @@ class ProverService : Service() {
     )
 
     private fun ongoing(): Notification = Notification.Builder(this, CHANNEL)
-        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setColor(0xFF1846C4.toInt())
         .setContentTitle("Generando tu prueba de edad")
         .setContentText("Suele tardar entre uno y tres minutos.")
         .setUsesChronometer(true)
@@ -77,7 +78,8 @@ class ProverService : Service() {
         .build()
 
     private fun finished(result: ProofJob.State): Notification = Notification.Builder(this, RESULT_CHANNEL)
-        .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setColor(0xFF1846C4.toInt())
         .setContentTitle(if (result is ProofJob.State.Done) "Tu prueba de edad está lista" else "No se pudo generar la prueba")
         .setContentText(
             if (result is ProofJob.State.Done) {

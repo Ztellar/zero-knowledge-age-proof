@@ -2,20 +2,36 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:rotation="-10"
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:translateY="-8">
 
-    <!-- Padlock shackle -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M40.5,48.5 L40.5,39.5 A13.5,13.5 0 0,1 67.5,39.5 L67.5,48.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="6.5" />
+        <!-- Padlock shackle -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M376,436 L376,324 A136,136 0 0,1 648,324 L648,436"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="64" />
 
-    <!-- Card body with cutout for photo + redacted lines -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M33,47 L75,47 A6,6 0 0,1 81,53 L81,73 A6,6 0 0,1 75,79 L33,79 A6,6 0 0,1 27,73 L27,53 A6,6 0 0,1 33,47 Z M36.5,54.5 L45.5,54.5 A3.5,3.5 0 0,1 49,58 L49,67 A3.5,3.5 0 0,1 45.5,70.5 L36.5,70.5 A3.5,3.5 0 0,1 33,67 L33,58 A3.5,3.5 0 0,1 36.5,54.5 Z M55,57 L71,57 A2,2 0 0,1 71,61 L55,61 A2,2 0 0,1 55,57 Z M55,64 L64.5,64 A2,2 0 0,1 64.5,68 L55,68 A2,2 0 0,1 55,64 Z" />
+        <!-- ID card body with negative-space cutouts for photo box and redacted lines -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M230,408 L794,408 A34,34 0 0,1 828,442 L828,772 A34,34 0 0,1 794,806 L230,806 A34,34 0 0,1 196,772 L196,442 A34,34 0 0,1 230,408 Z M280,472 L424,472 A22,22 0 0,1 446,494 L446,654 A22,22 0 0,1 424,676 L280,676 A22,22 0 0,1 258,654 L258,494 A22,22 0 0,1 280,472 Z M511,494 L741,494 A17,17 0 0,1 741,528 L511,528 A17,17 0 0,1 511,494 Z M511,558 L675,558 A17,17 0 0,1 675,592 L511,592 A17,17 0 0,1 511,558 Z M511,622 L615,622 A17,17 0 0,1 615,656 L511,656 A17,17 0 0,1 511,622 Z" />
+
+        <!-- Minimal portrait inside photo cutout -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M352,504 a36,36 0 1,0 0,72 a36,36 0 1,0 0,-72 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M294,652 C294,610 318,590 352,590 C386,590 410,610 410,652 L410,660 L294,660 Z" />
+    </group>
 </vector>

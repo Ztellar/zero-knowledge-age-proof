@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- Pure white silhouette for Android status bar and notification shade (tinted via setColor). -->
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:rotation="-10"
+        android:scaleX="0.96"
+        android:scaleY="0.96"
+        android:translateY="-8">
+
+        <!-- Padlock shackle (bold stroke so it stays crisp at 24dp) -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M372,440 L372,320 A140,140 0 0,1 652,320 L652,440"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="84" />
+
+        <!-- ID card body with bold negative-space cutouts readable at status-bar scale -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M224,412 L800,412 A42,42 0 0,1 842,454 L842,768 A42,42 0 0,1 800,810 L224,810 A42,42 0 0,1 182,768 L182,454 A42,42 0 0,1 224,412 Z M284,492 L434,492 A26,26 0 0,1 460,518 L460,676 A26,26 0 0,1 434,702 L284,702 A26,26 0 0,1 258,676 L258,518 A26,26 0 0,1 284,492 Z M530,522 L734,522 A24,24 0 0,1 734,570 L530,570 A24,24 0 0,1 530,522 Z M530,614 L670,614 A24,24 0 0,1 670,662 L530,662 A24,24 0 0,1 530,614 Z" />
+    </group>
+</vector>
