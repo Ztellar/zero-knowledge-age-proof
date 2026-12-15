@@ -4,6 +4,7 @@
 [![iOS: not available](https://img.shields.io/badge/iOS-not%20available-8C9BBA?logo=apple&logoColor=white)](#status)
 [![npm package: zkage-verifier](https://img.shields.io/npm/v/zkage-verifier?logo=npm&logoColor=white&label=zkage-verifier)](https://www.npmjs.com/package/zkage-verifier)
 [![Proof: post-quantum STARK](https://img.shields.io/badge/proof-post--quantum%20STARK-1846C4)](docs/technical.md#what-is-post-quantum-and-what-is-not)
+[![CI](https://github.com/Ztellar/zero-knowledge-age-proof/actions/workflows/ci.yml/badge.svg)](https://github.com/Ztellar/zero-knowledge-age-proof/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1846C4)](LICENSE)
 
 **Prove you are an adult without showing your ID card.**
@@ -64,7 +65,9 @@ projects, such as [ZKPassport](https://github.com/zkpassport) or the
 [European Commission's experimental library](https://github.com/eu-digital-identity-wallet/av-lib-android-zkp-age-icao),
 use elliptic-curve cryptography, which does not. There is a limit: the Civil Registry's
 signatures are RSA, and the state chooses them
-([details](docs/technical.md#what-is-post-quantum-and-what-is-not)).
+([details](docs/technical.md#what-is-post-quantum-and-what-is-not)). The repository also
+includes a synthetic 100% ML-DSA-65 card demo measuring the cost once issuers move to
+post-quantum signatures ([`pq-demo`](docs/measurements/post-quantum-mldsa.md)).
 
 ## Status
 
@@ -108,9 +111,13 @@ which site is asking and what it will learn.
 
 ## For developers
 
+A proof from a real Chilean ID card is 224 KB (succinct STARK), takes 92.5 s to generate on a
+Galaxy S25, and verifies in ~41–57 ms in Node/WebAssembly.
+
 How it works inside, what was measured, the known limits, and how to build and test are in
 the [technical documentation](docs/technical.md). The wire format is in
-[`docs/protocol.md`](docs/protocol.md), the decisions in [`docs/decisions/`](docs/decisions)
+[`docs/protocol.md`](docs/protocol.md), the threat model and security policy in
+[`SECURITY.md`](SECURITY.md), the decisions in [`docs/decisions/`](docs/decisions)
 and the measurements in [`docs/measurements/`](docs/measurements).
 
 ## License

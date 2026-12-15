@@ -2,7 +2,7 @@
 
 Accept a proof of age from your own server, without receiving any personal data.
 
-The [age proof app](../../README.md) reads the chip of a Chilean ID card and makes a
+The [age proof app](https://github.com/Ztellar/zero-knowledge-age-proof#readme) reads the chip of a Chilean ID card and makes a
 post-quantum zero-knowledge proof that its holder is over 18. This package checks that proof
 in your Node server: you learn that the person is at least the age you ask for, and nothing
 else. No name, ID number, date of birth or photo reaches you.
@@ -11,7 +11,7 @@ else. No name, ID number, date of birth or photo reaches you.
 > it accepted proofs dated outside the calendar, which let minors pass.** Tested end to end with a
 > Galaxy S25 and a real Chilean ID card (40.8 ms in Node 22 on Windows, over local HTTPS with
 > `pin`; normal CA-signed HTTPS without `pin` has not yet been tried against a live domain;
-> [decision 0010](../../docs/decisions/0010-verifier-package-npm.md)).
+> [decision 0010](https://github.com/Ztellar/zero-knowledge-age-proof/blob/main/docs/decisions/0010-verifier-package-npm.md)).
 
 ## How it works
 
@@ -63,7 +63,7 @@ const result = await verifyAge(body, { origin: ORIGIN, challenge })
 response.json(phoneResponse(result))
 ```
 
-[`examples/express`](examples/express/server.mjs) is a complete site in 74 lines.
+[`examples/express`](https://github.com/Ztellar/zero-knowledge-age-proof/blob/main/packages/verifier/examples/express/server.mjs) is a complete site in 74 lines.
 
 ### Your part
 
@@ -128,7 +128,7 @@ have not been tested.
 
 Two sites can tell that two presentations come from the same person, and the face match
 happens on the phone, outside the proof. See
-[what the protocol does not protect](../../docs/protocol.md#8-what-the-protocol-does-not-protect).
+[what the protocol does not protect](https://github.com/Ztellar/zero-knowledge-age-proof/blob/main/docs/protocol.md#8-what-the-protocol-does-not-protect).
 
 ## License
 

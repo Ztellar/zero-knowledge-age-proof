@@ -217,6 +217,7 @@ Android's instrumented tests delete keys and uninstall the app. Run them only on
 | [`prover/verifier-wasm`](../prover/verifier-wasm) | The verifier as a WebAssembly module with plain exported functions, for the npm package |
 | [`prover/facematch`](../prover/facematch) | Face match and liveness, adapted from ZKPassport's code |
 | [`prover/fixtures`](../prover/fixtures) | Test ID card generator and the protocol's test vectors. The keys are throwaway |
+| [`prover/pq-demo`](../prover/pq-demo) | Synthetic 100% post-quantum (ML-DSA-65) ID card demo and zkVM cycle measurement |
 | [`packages/verifier`](../packages/verifier) | The [`zkage-verifier`](https://www.npmjs.com/package/zkage-verifier) npm package, with an Express example |
 | [`android/app`](../android/app) | The app: back-of-card (MRZ) reading with ML Kit, NFC reading with JMRTD, face match, phone key, prover service, presentation. The interface is in [`ui/`](../android/app/src/main/kotlin/cl/zkage/app/ui) |
 | [`android/verifier`](../android/verifier) | Kotlin verification of the ID card, Active Authentication and ML-DSA |
