@@ -25,40 +25,58 @@ from cryptography.utils import CryptographyDeprecationWarning
 # Other countries' certificates break RFC 5280 in ways cryptography only warns about.
 warnings.filterwarnings("ignore", category=CryptographyDeprecationWarning)
 
+MAX_FILE_BYTES = 16 * 1024 * 1024
+MAX_DER_CHILDREN = 4096
+
 base = Path.cwd().resolve()
 target = (base / sys.argv[1]).resolve()
 if not target.is_relative_to(base) or not target.is_file():
     raise SystemExit(f"input file must be inside {base}: {sys.argv[1]}")
+if target.stat().st_size > MAX_FILE_BYTES:
+    raise SystemExit(f"input file exceeds {MAX_FILE_BYTES} bytes: {sys.argv[1]}")
 mode = (sys.argv[2:] or ["--kotlin"])[0]
 raw = target.read_bytes()
 
 
-def tlv(data, i):
+def tlv(data, i, limit=None):
     """Tag, start of the value and its end, for the DER element at i."""
+    end_limit = len(data) if limit is None else min(limit, len(data))
+    if i < 0 or i + 2 > end_limit:
+        raise ValueError("truncated DER header")
+    start = i
     tag, size = data[i], data[i + 1]
     i += 2
     if size & 0x80:
         n = size & 0x7F
+        if n == 0 or n > 4 or i + n > end_limit:
+            raise ValueError("invalid DER length")
         size = int.from_bytes(data[i:i + n], "big")
         i += n
-    return tag, i, i + size
+    stop = i + size
+    if stop <= start or stop > end_limit:
+        raise ValueError("DER element out of bounds")
+    return tag, i, stop
 
 
 def children(data, start, end):
-    while start < end:
-        tag, value, stop = tlv(data, start)
+    limit = min(end, len(data))
+    for _ in range(MAX_DER_CHILDREN):
+        if start >= limit:
+            return
+        tag, value, stop = tlv(data, start, limit)
         yield tag, start, value, stop
         start = stop
+    raise ValueError(f"DER container exceeds {MAX_DER_CHILDREN} elements")
 
 
 def master_list_certs(cms):
     """The certificates of a CscaMasterList inside a CMS SignedData (ICAO Doc 9303-12)."""
     _, value, end = tlv(cms, 0)  # ContentInfo
-    (_, _, _, _), (_, _, sd, sd_end) = list(children(cms, value, end))[:2]  # contentType, [0]
+    (_, _, _, _), (_, _, sd, _) = list(children(cms, value, end))[:2]  # contentType, [0]
     _, sd_value, sd_stop = tlv(cms, sd)  # SignedData
     encap = list(children(cms, sd_value, sd_stop))[2]  # version, digestAlgorithms, encapContentInfo
     _, explicit = list(children(cms, encap[2], encap[3]))[1][1:3]  # eContentType, [0]
-    _, octets, octets_end = tlv(cms, explicit)
+    _, octets, _ = tlv(cms, explicit)
     _, ml, ml_end = tlv(cms, octets)  # CscaMasterList ::= SEQUENCE { version, certList }
     cert_set = list(children(cms, ml, ml_end))[1]
     for _, start, _, stop in children(cms, cert_set[2], cert_set[3]):

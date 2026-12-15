@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
 }
 
-subprojects {
+allprojects {
     dependencyLocking {
         lockAllConfigurations()
     }
