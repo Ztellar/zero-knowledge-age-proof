@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Padlock shackle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40.5,48.5 L40.5,39.5 A13.5,13.5 0 0,1 67.5,39.5 L67.5,48.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+
+    <!-- Subtle inner shackle highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M42.2,48.5 L42.2,39.5 A11.8,11.8 0 0,1 65.8,39.5 L65.8,48.5"
+        android:strokeColor="#DCE6FA"
+        android:strokeWidth="1.2" />
+
+    <!-- Horizontal ID card (padlock body) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33,47 L75,47 A6,6 0 0,1 81,53 L81,73 A6,6 0 0,1 75,79 L33,79 A6,6 0 0,1 27,73 L27,53 A6,6 0 0,1 33,47 Z" />
+
+    <!-- Subtle bottom-edge bevel on card -->
+    <path
+        android:fillColor="#DCE6FA"
+        android:pathData="M27,72.5 L27,73 A6,6 0 0,0 33,79 L75,79 A6,6 0 0,0 81,73 L81,72.5 A6,6 0 0,1 75,77.3 L33,77.3 A6,6 0 0,1 27,72.5 Z" />
+
+    <!-- ID photo frame (cobalt blue) -->
+    <path
+        android:fillColor="#1846C4"
+        android:pathData="M36.5,54.5 L45.5,54.5 A3.5,3.5 0 0,1 49,58 L49,67 A3.5,3.5 0 0,1 45.5,70.5 L36.5,70.5 A3.5,3.5 0 0,1 33,67 L33,58 A3.5,3.5 0 0,1 36.5,54.5 Z" />
+
+    <!-- Minimal avatar head -->
+    <path
+        android:fillColor="#8FB0FF"
+        android:pathData="M41,57.8 a2.5,2.5 0 1,0 0,5 a2.5,2.5 0 1,0 0,-5 Z" />
+
+    <!-- Minimal avatar shoulders -->
+    <path
+        android:fillColor="#8FB0FF"
+        android:pathData="M36.2,68.2 C36.2,65.2 38.2,63.7 41,63.7 C43.8,63.7 45.8,65.2 45.8,68.2 L45.8,68.8 A1.5,1.5 0 0,1 44.3,70.3 L37.7,70.3 A1.5,1.5 0 0,1 36.2,68.8 Z" />
+
+    <!-- Redacted ID text lines -->
+    <path
+        android:fillColor="#1F3F9E"
+        android:pathData="M55,57 L71,57 A2,2 0 0,1 71,61 L55,61 A2,2 0 0,1 55,57 Z" />
+    <path
+        android:fillColor="#1F3F9E"
+        android:pathData="M55,64 L64.5,64 A2,2 0 0,1 64.5,68 L55,68 A2,2 0 0,1 55,64 Z" />
+
+    <!-- Verified badge subtle separation ring -->
+    <path
+        android:fillColor="#142654"
+        android:pathData="M75.5,63 a11.5,11.5 0 1,0 0,23 a11.5,11.5 0 1,0 0,-23 Z" />
+
+    <!-- Emerald verified badge -->
+    <path
+        android:fillColor="#6FD39B"
+        android:pathData="M75.5,64.5 a10,10 0 1,0 0,20 a10,10 0 1,0 0,-20 Z" />
+
+    <!-- Crisp checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M71.0,74.7 L74.0,77.7 L80.3,71.4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.8" />
+</vector>

@@ -722,21 +722,24 @@ fun SendingScreen() {
 fun AcceptedScreen(origin: String, onDone: () -> Unit) {
     val c = App.colors
     Page(actions = { PrimaryButton("Listo", onDone) }) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 420.dp), contentAlignment = Alignment.Center) {
-            Rings(Modifier.size(400.dp), ring = c.successTint, accent = c.success.copy(alpha = 0.45f), fill = c.successTint)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+                Rings(Modifier.size(280.dp), ring = c.successTint, accent = c.success.copy(alpha = 0.45f), fill = c.successTint)
                 Box(Modifier.size(112.dp).clip(CircleShape).background(c.success), contentAlignment = Alignment.Center) {
                     Icon(Glyph.Check, c.background, 60.dp, 2.8f)
                 }
-                Text(
-                    "Prueba aceptada", style = MaterialTheme.typography.headlineLarge, color = c.text,
-                    modifier = Modifier.padding(top = 28.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite; heading() },
-                )
-                Text(
-                    "${origin.removePrefix("https://")} ya sabe que eres mayor de 18. Nada más.",
-                    style = MaterialTheme.typography.bodyLarge, color = c.muted, textAlign = TextAlign.Center,
-                )
             }
+            Text(
+                "Prueba aceptada", style = MaterialTheme.typography.headlineLarge, color = c.text,
+                modifier = Modifier.padding(top = 20.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite; heading() },
+            )
+            Text(
+                "${origin.removePrefix("https://")} ya sabe que eres mayor de 18. Nada más.",
+                style = MaterialTheme.typography.bodyLarge, color = c.muted, textAlign = TextAlign.Center,
+            )
         }
     }
 }

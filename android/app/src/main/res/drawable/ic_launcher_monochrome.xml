@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Padlock shackle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M40.5,48.5 L40.5,39.5 A13.5,13.5 0 0,1 67.5,39.5 L67.5,48.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6.5" />
+
+    <!-- Card body with cutout for photo + redacted lines -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M33,47 L75,47 A6,6 0 0,1 81,53 L81,73 A6,6 0 0,1 75,79 L33,79 A6,6 0 0,1 27,73 L27,53 A6,6 0 0,1 33,47 Z M36.5,54.5 L45.5,54.5 A3.5,3.5 0 0,1 49,58 L49,67 A3.5,3.5 0 0,1 45.5,70.5 L36.5,70.5 A3.5,3.5 0 0,1 33,67 L33,58 A3.5,3.5 0 0,1 36.5,54.5 Z M55,57 L71,57 A2,2 0 0,1 71,61 L55,61 A2,2 0 0,1 55,57 Z M55,64 L64.5,64 A2,2 0 0,1 64.5,68 L55,68 A2,2 0 0,1 55,64 Z" />
+</vector>
