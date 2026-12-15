@@ -82,12 +82,16 @@ pub extern "system" fn Java_cl_zkage_app_NativeFace_frame<'local>(
             270 => imageops::rotate270(&rgb),
             _ => rgb,
         };
-        let Some(face) = session.matcher.detect(&upright).map_err(|e| state(e.to_string()))?.first().copied() else {
+        let faces = session.matcher.detect(&upright).map_err(|e| state(e.to_string()))?;
+        let [face] = faces.as_slice() else {
+            // Require a single face: zero faces or a second face in frame (e.g. photo beside a
+            // live head) counts as lost.
             return Ok(encode(false, 0.0, session.check.lost(), None, None));
         };
-        let similarity = cosine(&session.chip, &session.matcher.embed(&upright, &face).map_err(|e| state(e.to_string()))?);
-        let pose = pose(&face);
-        let liveness = session.check.feed(pose, similarity);
+        let embedding = session.matcher.embed(&upright, face).map_err(|e| state(e.to_string()))?;
+        let similarity = cosine(&session.chip, &embedding);
+        let pose = pose(face);
+        let liveness = session.check.feed(pose, similarity, &embedding);
         Ok(encode(true, similarity, liveness, Some(pose), session.check.reach(pose)))
     })();
     match result.and_then(|out| {

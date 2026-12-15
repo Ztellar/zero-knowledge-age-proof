@@ -38,7 +38,7 @@ has to make its proof again.
 | F11 (with F1) | The guest itself accepts a date outside the calendar | **Open: needs a new guest.** The verifiers now block it |
 | F6 | The century of the birth year comes from the prover's date: a baby's card proves 100+ | **Open: needs a new guest** |
 | F7 | Card expiry is checked against the prover's date, so an expired card works if the date is moved back | **Open: needs a new guest**, or the expiry in the claim |
-| F3, F10 | A photo tilted on a diagonal passes the head turn; the turning face is not tied to the one that matched | **Open.** Docs no longer say the liveness check stops a photo |
+| F3, F10 | A photo tilted on a diagonal passes the head turn; the turning face is not tied to the one that matched | **Fixed in `prover/facematch` and `prover/ffi` (pending Android `.so` rebuild on Mac).** Yaw is now computed in the affine eye-to-mouth frame (invariant to any flat tilt) with shear and roll bounds; turned and confirm frames must match the live `Center` embedding, multi-face frames count as lost, and prolonged loss or mismatch resets the entire check |
 
 F6 and F7 need someone with a genuine card, a modified prover and, for F6, a baby's card.
 Their date must also fall within the verifier's 365 days. F3 and F10 only matter to someone
